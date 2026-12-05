@@ -117,8 +117,8 @@
 - [ ] 要ユーザー: 自動アップデート（Sparkle など）を入れるか決める
   - おすすめ: 最初は入れない。Sparkle は外部の依存と、更新情報を取りに行く通信を足すことになり、README の「どこにも通信しない」と合わなくなる。入れるなら設定で切れるようにして README を直す
 - [x] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
-  - 対応: `.github/workflows/ci.yml` で、push と PR ごとに `macos-26` のランナーで警告をエラーにしたビルド・`make test`・アプリの組み立てを行う（actionlint と、同じ手順のローカル実行で確認。GitHub 上ではまだ動かしていない）
-  - 要ユーザー: push して初回の CI が通るのを確かめる。`macos-26` のランナーが使えなければ `runs-on` を変える
+  - 対応: `.github/workflows/ci.yml` で、push と PR ごとに `macos-26` のランナーで警告をエラーにしたビルド・`make test`・アプリの組み立てを行う（2026-12-06 に GitHub 上で通ることを確認した）
+  - 確認: 最初は「実時間の 1080p 60 fps の入力でフレームの 95% 以上を残す」テストだけが落ちた（120 枚中 107 枚・113 枚）。ランナーは CPU が少なく、並列に走る、動画を符号化するほかのテストと CPU を取り合っていた。CI ではテストを直列に走らせる（`make test TEST_ARGS=--no-parallel`）。録画で同時に符号化するのは 1 本だけなので、そのほうが実際に近い
   - 要ユーザー: 署名・公証・リリースを CI でもやるなら、Developer ID の証明書（p12）と App Store Connect の API キーをリポジトリの Secrets に入れる。それまでは手元で `scripts/release.sh` を使う
 - [ ] 要ユーザー: バージョン番号の付け方を決める（今は `0.1.0` 固定）
   - おすすめ: `CFBundleShortVersionString` は SemVer（最初の公開を `0.1.0`）、`CFBundleVersion` はリリースごとに 1 ずつ増やす整数、git のタグは `v0.1.0`。どちらも `Resources/Info.plist` にあり、release.sh はそこから zip の名前を作る
