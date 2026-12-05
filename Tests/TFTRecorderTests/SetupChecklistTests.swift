@@ -27,6 +27,14 @@ struct SetupChecklistTests {
         #expect(SetupChecklist.items(for: facts).first { $0.kind == .windowMode }?.state == .unknown)
     }
 
+    @Test("a log TFT has not written yet is unknown, not fine")
+    func aLogTFTHasNotWrittenYetIsUnknown() {
+        // Without a log nothing says matches will be noticed.
+        var facts = ready
+        facts.logFound = false
+        #expect(SetupChecklist.items(for: facts).first { $0.kind == .matchLog }?.state == .unknown)
+    }
+
     @Test("the checklist opens on first launch and whenever recording is not allowed")
     func theChecklistOpensOnFirstLaunchAndWheneverRecordingIsNotAllowed() {
         var blocked = ready

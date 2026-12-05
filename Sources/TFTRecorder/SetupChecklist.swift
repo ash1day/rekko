@@ -5,6 +5,8 @@ struct SetupFacts: Equatable {
     var tftInstalled: Bool
     var windowMode: TFTWindowMode?
     var logProblem: TFTLogProblem?
+    // Whether TFT's log has been seen; TFT writes it once it has run.
+    var logFound = true
 }
 
 enum SetupChecklist {
@@ -37,7 +39,8 @@ enum SetupChecklist {
             case .fullscreen, .borderless: .needsAction
             case nil: .unknown
             }
-        case .matchLog: facts.logProblem == nil ? .done : .needsAction
+        case .matchLog:
+            if facts.logProblem != nil { .needsAction } else if facts.logFound { .done } else { .unknown }
         }
     }
 }

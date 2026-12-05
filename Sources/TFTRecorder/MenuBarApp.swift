@@ -125,7 +125,13 @@ struct MenuContent: View {
 
         if let url = currentOrLastURL {
             Button("Show \(url.lastPathComponent) in Finder") {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+                // A recording in progress is still in parts, and its .mp4 is
+                // not there yet: show the folder it is being written to.
+                if FileManager.default.fileExists(atPath: url.path) {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                } else {
+                    NSWorkspace.shared.open(url.deletingLastPathComponent())
+                }
             }
         }
 

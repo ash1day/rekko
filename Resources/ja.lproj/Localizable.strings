@@ -65,7 +65,8 @@
 "TFT runs in a window, which can be recorded continuously." = "TFT はウィンドウモードなので、途切れずに録画できます。";
 "Open TFT once; then this shows its window mode." = "TFT を一度起動すると、ここにウィンドウモードが表示されます。";
 "Fullscreen and Borderless stop the recording whenever you switch away. In TFT: Settings → Video → Window Mode → Windowed." = "フルスクリーンとボーダーレスでは、ほかの画面に切り替えるたびに録画が止まります。TFT の「設定」→「ビデオ」→「ウィンドウモード」で「ウィンドウ」を選んでください。";
-"Matches are noticed from TFT's log (~/Library/Logs/TFT/TFT.log). Only the lines where a match starts and ends are read; nothing leaves your Mac." = "試合の開始と終了は TFT のログ（~/Library/Logs/TFT/TFT.log）から判断します。読むのは試合の開始と終了の行だけで、Mac の外には何も送りません。";
+"Matches are noticed from TFT's log (~/Library/Logs/TFT/TFT.log). Only the lines where a match starts and ends are used; nothing leaves your Mac." = "試合の開始と終了は TFT のログ（~/Library/Logs/TFT/TFT.log）から判断します。使うのは試合の開始と終了の行だけで、Mac の外には何も送りません。";
+"Open TFT once; then this shows whether its log can be read." = "TFT を一度起動すると、ログを読めるかどうかがここに表示されます。";
 "TFT's log is missing or no longer reads as expected, so matches are not noticed. You can still record from the menu." = "TFT のログが見つからないか、想定どおりに読めないため、試合を検出できません。メニューから手動で録画はできます。";
 "Open System Settings" = "システム設定を開く";
 "Get Teamfight Tactics" = "Teamfight Tactics を入手";
@@ -83,7 +84,7 @@
 "Saved %@, which was interrupted before it finished." = "途中で中断された録画 %@ を保存しました。";
 
 /* About */
-"Records your Teamfight Tactics matches automatically. It reads only the lines of TFT's log where a match starts and ends, records the TFT window, and sends nothing anywhere. It does not read or change the game's memory or files." = "Teamfight Tactics の試合を自動で録画します。読むのは TFT のログのうち試合の開始と終了の行だけで、録画するのは TFT のウィンドウだけです。どこにも何も送りません。ゲームのメモリやファイルを読んだり変えたりはしません。";
+"Records your Teamfight Tactics matches automatically. It reads TFT's log, using only the lines where a match starts and ends, and the window mode from TFT's settings file. It records only the TFT window and sends nothing anywhere. It does not read the game's memory or change any of its files." = "Teamfight Tactics の試合を自動で録画します。TFT のログを読みますが、使うのは試合の開始と終了の行だけです。ほかに TFT の設定ファイルからウィンドウモードを読みます。録画するのは TFT のウィンドウだけで、どこにも何も送りません。ゲームのメモリを読んだり、ゲームのファイルを変えたりはしません。";
 "%@ isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc." = "%@ isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.";
 "MIT License." = "MIT ライセンス";
 

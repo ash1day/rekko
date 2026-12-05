@@ -109,7 +109,9 @@ private struct SetupRow: View {
         case (.windowMode, _):
             String(localized: "Fullscreen and Borderless stop the recording whenever you switch away. In TFT: Settings → Video → Window Mode → Windowed.")
         case (.matchLog, .done):
-            String(localized: "Matches are noticed from TFT's log (~/Library/Logs/TFT/TFT.log). Only the lines where a match starts and ends are read; nothing leaves your Mac.")
+            String(localized: "Matches are noticed from TFT's log (~/Library/Logs/TFT/TFT.log). Only the lines where a match starts and ends are used; nothing leaves your Mac.")
+        case (.matchLog, .unknown):
+            String(localized: "Open TFT once; then this shows whether its log can be read.")
         case (.matchLog, _):
             String(localized: "TFT's log is missing or no longer reads as expected, so matches are not noticed. You can still record from the menu.")
         }

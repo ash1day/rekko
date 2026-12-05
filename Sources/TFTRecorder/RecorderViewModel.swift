@@ -69,6 +69,8 @@ final class RecorderViewModel: ObservableObject {
     private var suppressLaunchAtLoginWrite = false
     private let clientWatcher = TFTClientWatcher()
     private let matchWatcher = TFTMatchWatcher()
+    // Whether the last poll found TFT's log, for the setup checklist.
+    private var logFound = false
     private let launchedAt = Date()
     private var menuObserver: NSObjectProtocol?
 
@@ -123,9 +125,14 @@ final class RecorderViewModel: ObservableObject {
     private func watchMatches() {
         let watcher = matchWatcher
         Task { [weak self] in
-            let inMatch = await watcher.poll().inMatch && TFTClient.isRunning()
+            let first = await watcher.poll()
+            self?.logFound = first.foundLog
+            let inMatch = first.inMatch && TFTClient.isRunning()
             AppLogger.info("watching TFT.log, inMatch=\(inMatch)")
-            if inMatch { self?.coordinator.send(.matchBegan) }
+            if inMatch {
+                self?.checkWindowMode()
+                self?.coordinator.send(.matchBegan)
+            }
             while self != nil {
                 try? await Task.sleep(for: Self.logPollInterval)
                 let poll = await watcher.poll()
@@ -134,6 +141,7 @@ final class RecorderViewModel: ObservableObject {
                     if edge == .began { self?.checkWindowMode() }
                     self?.coordinator.send(edge == .began ? .matchBegan : .matchEnded)
                 }
+                self?.logFound = poll.foundLog
                 self?.setLogProblem(TFTLogHealth.problem(
                     clientRunningFor: TFTClient.runningFor(), foundLog: poll.foundLog, sawBrowse: poll.sawBrowse
                 ))
@@ -162,7 +170,8 @@ final class RecorderViewModel: ObservableObject {
             screenRecordingAllowed: ScreenCapturePermission.isGranted,
             tftInstalled: NSWorkspace.shared.urlForApplication(withBundleIdentifier: TFTClient.bundleID) != nil,
             windowMode: Self.currentWindowMode(),
-            logProblem: logProblem
+            logProblem: logProblem,
+            logFound: logFound
         )
     }
 

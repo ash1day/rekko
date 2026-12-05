@@ -11,7 +11,7 @@ A menu bar app for macOS that records your Teamfight Tactics matches by itself: 
 - Keeps what was recorded if you quit mid-match, if the system stops the capture, or if the app crashes: the next launch saves the pieces as a normal `.mp4`.
 - Can move old recordings to the Trash so they don't fill the disk.
 
-It does **not** touch the game. It doesn't read or write the game's memory, inject anything, send input, or draw over the game. It reads one log file and records the screen, the same as any screen recorder.
+It does **not** touch the game. It doesn't read or write the game's memory, inject anything, send input, or draw over the game. It reads TFT's log and the window mode in TFT's settings file, and records the screen, the same as any screen recorder.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ With **Record TFT Matches Automatically** on (the default), there is nothing to 
 |---|---|
 | Start Recording / Stop Recording (⌘R) | Record by hand, whether or not a match is on |
 | Record TFT Matches Automatically | Start and stop with each match |
-| Show *file* in Finder | The current or last recording |
+| Show *file* in Finder | The last recording; while recording, the folder it is being written to |
 | Recent Recordings | The five newest |
 | Open Recordings Folder | |
 | Show Setup Checklist… | Appears, under a description of the problem, when something keeps matches from being recorded |
@@ -63,7 +63,7 @@ The menu bar icon turns into a warning when something keeps a match from being r
 
 - **General** — record automatically, launch at login.
 - **Recording** — quality (Standard 10 Mbps, High 16 Mbps, Maximum 30 Mbps) and resolution (up to 1080p, up to 1440p, or the window's native size: 4K on a Retina display). The default is High, up to 1080p. Changes apply from the next recording.
-- **Storage** — the recordings folder, and moving old recordings to the Trash to keep the folder under 20–200 GB. Only files this app made are moved, oldest first, and the space comes back when you empty the Trash.
+- **Storage** — the recordings folder, and moving old recordings to the Trash to keep the folder under 20–200 GB. Turning this on, or lowering the limit, first says how many recordings would go and asks. Only files this app made are moved, oldest first (with a `.rounds.json` file of the same name, if another tool left one beside a recording), and the space comes back when you empty the Trash.
 
 ### Where recordings go
 
@@ -74,6 +74,7 @@ If the chosen folder is on a drive that is not connected, the recording goes to 
 ## Privacy
 
 - The app reads `~/Library/Logs/TFT/TFT.log`. That file also holds account identifiers and other details, but the app uses only the lines where you join and leave a match server, and keeps nothing from them.
+- It reads `FullscreenMode` from TFT's `GameUserSettings.ini`, to tell you when TFT is not in Windowed mode. It never writes to TFT's files.
 - Recordings stay on your Mac. The app sends nothing anywhere: no analytics, no crash reports, no network requests.
 - Its own log is `~/Library/Logs/TFT Screen Recorder/recorder.log`.
 
