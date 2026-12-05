@@ -4,9 +4,8 @@ import Foundation
 
 @MainActor
 enum ScreenCapturePermission {
-    // System Settings deeplink for the Screen Recording pane. Stable across
-    // Ventura/Sonoma/Sequoia; falls back to the top-level Privacy pane if the
-    // anchor isn't recognised.
+    // System Settings deeplink for the Screen & System Audio Recording pane;
+    // falls back to the top-level Privacy pane if the anchor isn't recognised.
     private static let settingsURL = URL(
         string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
     )!
@@ -24,10 +23,13 @@ enum ScreenCapturePermission {
         let alert = NSAlert()
         alert.messageText = "Screen Recording permission required"
         alert.informativeText = """
-            TFTRecorder needs Screen Recording permission to capture the game.
+            TFTRecorder needs permission to record the screen to capture the game.
 
-            Grant it in System Settings → Privacy & Security → Screen Recording, then relaunch TFTRecorder.
+            Turn it on in System Settings → Privacy & Security → Screen & System Audio Recording, then open TFTRecorder again.
             """
+        // A menu bar app is never active on its own; without this the alert
+        // opens behind whatever window has focus.
+        NSApp.activate()
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Quit")
         let response = alert.runModal()

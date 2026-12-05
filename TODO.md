@@ -45,7 +45,7 @@
 - [x] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する。対応: ウィンドウの高さと 16:9 の差が 20〜40pt ならそれをタイトルバーとみなし、それ以外は 32pt
 - [x] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
 - [x] エラーコードの説明が間違っている。コメントと README の `-3817` は「ユーザーが止めた」で、実際にログに出ているのは `-3821`（システムが止めた）。コードで分岐し、ユーザーが止めたときは自動で再開しない
-- [ ] 録画権限のチェック（`ScreenCapturePermission`）: アクセサリアプリなので、`runModal` の前に `NSApp.activate()` が要りそう（推測）。ダイアログの文言を今のシステム設定の名前に合わせる
+- [x] 録画権限のチェック（`ScreenCapturePermission`）: アクセサリアプリなので、`runModal` の前に `NSApp.activate()` が要りそう（推測）。ダイアログの文言を今のシステム設定の名前に合わせる
 - [x] 録画の画素形式を BGRA から 420v に変えると、エンコード前の変換が減る（未計測）
 - 見送り: `SCRecordingOutput` はビットレートとキーフレーム間隔を指定できない。`SCClipBufferingOutput`（macOS 27）はリプレイバッファで、用途が違う
 
