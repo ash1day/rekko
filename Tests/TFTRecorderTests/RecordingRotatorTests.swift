@@ -184,6 +184,17 @@ struct RecordingRotatorTests {
         #expect(removed == ["2026-04-18_100000_TFT.mp4", "2026-04-18_100000_TFT.rounds.json"])
     }
 
+    @Test("turning rotation on may move recordings at once, so it is confirmed first")
+    func turningRotationOnIsConfirmed() {
+        #expect(RecordingRotator.settingsChangeMovesRecordings(wasOn: false, isOn: true, oldLimitGB: 50, newLimitGB: 50))
+    }
+
+    @Test("lowering the limit while rotation is on is confirmed; raising it is not")
+    func loweringTheLimitIsConfirmed() {
+        #expect(RecordingRotator.settingsChangeMovesRecordings(wasOn: true, isOn: true, oldLimitGB: 200, newLimitGB: 50))
+        #expect(!RecordingRotator.settingsChangeMovesRecordings(wasOn: true, isOn: true, oldLimitGB: 50, newLimitGB: 200))
+    }
+
     @Test("isPartFile detects .partN.mp4 segments") func isPartFileDetectsPartNMp4Segments() {
         // Segments from older versions were .partN.mp4 and are kept out of
         // the recent list.

@@ -45,13 +45,18 @@ final class RecorderViewModel: ObservableObject {
     @Published var autoRotationEnabled: Bool {
         didSet {
             UserDefaults.standard.set(autoRotationEnabled, forKey: recordingsAutoRotationEnabledKey)
-            scheduleRotationSweep()
+            rotationSettingsChanged(wasOn: oldValue, oldLimitGB: autoRotationLimitGB) { [weak self] in
+                self?.autoRotationEnabled = false
+            }
         }
     }
     @Published var autoRotationLimitGB: Int {
         didSet {
             UserDefaults.standard.set(autoRotationLimitGB, forKey: recordingsAutoRotationLimitGBKey)
-            scheduleRotationSweep()
+            let previous = oldValue
+            rotationSettingsChanged(wasOn: autoRotationEnabled, oldLimitGB: previous) { [weak self] in
+                self?.autoRotationLimitGB = previous
+            }
         }
     }
     // Read by each recording as it starts (RecordingSettings.load).
@@ -305,6 +310,28 @@ final class RecorderViewModel: ObservableObject {
 
     // Capacity-based pruning, off the main actor so a large folder scan can't
     // stall the menu. Segments being written are .mov and never candidates.
+    // Turning rotation on, or lowering its limit, may move many recordings
+    // at once; say how many and ask first. `undo` puts the setting back.
+    private func rotationSettingsChanged(wasOn: Bool, oldLimitGB: Int, undo: @escaping () -> Void) {
+        guard RecordingRotator.settingsChangeMovesRecordings(
+            wasOn: wasOn, isOn: autoRotationEnabled, oldLimitGB: oldLimitGB, newLimitGB: autoRotationLimitGB
+        ) else { return }
+        let root = recordingsFolder
+        let limitBytes = Int64(autoRotationLimitGB) * 1024 * 1024 * 1024
+        Task { [weak self] in
+            let plan = await Task.detached(priority: .userInitiated) {
+                RecordingRotator.planDeletions(candidates: RecordingRotator.scanCandidates(at: root), limitBytes: limitBytes)
+            }.value
+            guard let self, !plan.isEmpty else { return }
+            let bytes = plan.reduce(Int64(0)) { $0 + $1.sizeBytes }
+            if RotationConfirmation.ask(count: plan.count, bytes: bytes) {
+                self.scheduleRotationSweep()
+            } else {
+                undo()
+            }
+        }
+    }
+
     private func scheduleRotationSweep() {
         guard autoRotationEnabled else { return }
         let root = recordingsFolder

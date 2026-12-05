@@ -93,7 +93,6 @@ private struct StorageSettings: View {
                     Text("100 GB").tag(100)
                     Text("200 GB").tag(200)
                 }
-                .disabled(!viewModel.autoRotationEnabled)
                 Text("Only recordings this app made are moved, oldest first. Space is freed when the Trash is emptied.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

@@ -14,7 +14,7 @@ import Foundation
 //   * A recording's sidecar (`<stem>.rounds.json`, from the analyzer) counts
 //     against the budget and goes with it.
 public enum RecordingRotator {
-    public struct Candidate: Equatable {
+    public struct Candidate: Equatable, Sendable {
         public let mp4: URL
         public let sidecar: URL?
         public let sizeBytes: Int64
@@ -26,6 +26,13 @@ public enum RecordingRotator {
             self.sizeBytes = sizeBytes
             self.recordedAt = recordedAt
         }
+    }
+
+    // Whether a change in Settings may move recordings to the Trash right
+    // away: turning rotation on, or lowering the limit while it is on. Those
+    // are confirmed first; the sweep after each recording is not.
+    static func settingsChangeMovesRecordings(wasOn: Bool, isOn: Bool, oldLimitGB: Int, newLimitGB: Int) -> Bool {
+        isOn && (!wasOn || newLimitGB < oldLimitGB)
     }
 
     // Pure planning: given the candidates and a byte budget, return which to
