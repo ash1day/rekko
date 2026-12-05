@@ -1,0 +1,117 @@
+# TODO
+
+2026-12-05 の全体レビュー（自分と Fable の 2 本立て）と、公開に向けた作業をまとめたもの。
+各項目の確度: 「確認済み」は SDK のヘッダ・ビルド・実行・録画ログで裏付けたもの、「読解」はコードを追っただけのもの。
+
+## 1. 録画を失う・壊す不具合（最優先）
+
+- [ ] 録画中に Quit・ログアウト・再起動すると、その試合の動画が再生できなくなる（確認済み: 終了時の処理がない）
+  - mp4 は `finishWriting` まで目次が書かれない。残った `.part1.mp4` は Recent にも自動削除にも出ない
+  - `MenuBarAppDelegate` で `applicationShouldTerminate` → `.terminateLater`、`stop()` が終わってから reply する
+  - 起動時に孤児の `.partN.mp4` を見つけたら知らせる。`movieFragmentInterval` で途中まで再生できるようにするかも検討（mp4 で効くかは未検証）
+- [ ] 失敗しても気づけない
+  - 保存先のボリュームが外れていると、`/Volumes` の下にフォルダを作れず録画の開始に失敗する（確認済み）。既定の保存先に退避するか、開始前に警告する
+  - 録画中に `append` が失敗しても戻り値を捨てていて、試合終了まで「録画中」のまま（`Recorder.handleVideo` / `handleAudio`）
+  - `Recorder.stop()` が throw しても `finalizeSession` が正式な名前にリネームし、壊れたファイルが Recent に並ぶ
+  - 通知が許可されていないと、失敗の通知が一切出ない。メニューのアイコンや状態表示でも失敗を見せる
+  - 最後にサンプルが来た時刻で watchdog をかける（`lastVideoPTS` は今は診断にしか使っていない）
+- [ ] 自動削除（`RecordingRotator`）のロジックが危うい（読解）
+  - `planDeletions` は予算に入らない候補を飛ばして次を見るので、新しい大きいファイルを消して古い小さいファイルを残すことがある
+  - 保存先以下のすべての `.mp4` が対象。`<yyyy-MM-dd_HHmmss>_TFT.mp4` の形だけに絞る
+  - 並び順が mtime 基準。ファイル名の時刻で並べる
+  - `removeItem` で即削除している。`trashItem` にする
+  - `rotate()` の IO 部分にテストがない
+- [ ] 最初の映像フレームで、音声が `startSession` より先に append されうる（読解）。`sessionStarted` をロック内で立て、`startSession` をロック外で呼んでいる。映像と音声を同じ直列キューで受ける
+- [ ] 録画の開始に失敗すると、中身のない `.part1.mp4` が残る（読解）。`Recorder.start()` の失敗経路で `cancelWriting()` を呼ぶ
+
+## 2. 録画の状態管理を作り直す
+
+- [ ] 入口が 5 つある（ログの edge、ストリームの停止、ウィンドウの変化、TFT の終了、手動操作）。これらが `await` をまたいで交差すると、ファイルが上書きされたり壊れたりしうる（読解、未再現）
+  - `Recorder.stop()` の 2 回目の呼び出しは、1 回目の完了を待たずに return する → finalize が書き込み途中のファイルを扱う
+  - セグメント再開中にリサイズ処理が別セッションを始めると、`handleStreamFailure` が古い session で上書きする
+  - `.starting` 状態がなく、`startWith` が並走しうる
+  - セグメント再開後にウィンドウの監視対象（windowID）を張り替えていない
+- [ ] イベントを 1 本の直列キューに流し、状態を 1 つの enum で持つ coordinator に切り出す。`RecorderViewModel`（約 500 行、責務 6 つ）から状態機械を外して、テストを書けるようにする
+- [ ] `startAuto` の「試合が終わったら打ち切る」は、ポーリングループが `startAuto` の中で止まるので、ログの edge では効かない（TFT の終了でしか効かない）
+
+## 3. 新しい macOS への追従
+
+- [ ] 対応 OS をそろえる。`Package.swift` と `Info.plist` は 15、README は 26。27 に上げると、下の非推奨の警告が見えるようになる
+- [ ] `AVAssetWriter` の書き込み API が macOS 27 で非推奨（確認済み）。`inputReceiver(for:)` と `appendImmediately` / `start()`（macOS 26 以降）に移す。失敗を返すようになるので、1 の「失敗に気づけない」もここで直る
+- [ ] ウィンドウを動かすたびに録画ファイルが分かれる（過去 143 回）。`SCStream.updateConfiguration` で `sourceRect` を更新すれば、移動だけなら分割しなくて済む
+- [ ] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する
+- [ ] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
+- [ ] エラーコードの説明が間違っている。コメントと README の `-3817` は「ユーザーが止めた」で、実際にログに出ているのは `-3821`（システムが止めた）。コードで分岐し、ユーザーが止めたときは自動で再開しない
+- [ ] 録画権限のチェック（`ScreenCapturePermission`）: アクセサリアプリなので、`runModal` の前に `NSApp.activate()` が要りそう（推測）。ダイアログの文言を今のシステム設定の名前に合わせる
+- [ ] 録画の画素形式を BGRA から 420v に変えると、エンコード前の変換が減る（未計測）
+- 見送り: `SCRecordingOutput` はビットレートとキーフレーム間隔を指定できない。`SCClipBufferingOutput`（macOS 27）はリプレイバッファで、用途が違う
+
+## 4. 失敗の原因が見えない
+
+- [ ] 自前のエラー型（`RecorderError` / `ConcatenatorError` / `WindowDiscoveryError`）に `.localizedDescription` を使っていて、原因が消える（確認済み: 過去の結合失敗が `ConcatenatorError error 1.` とだけ記録されていた）。`LocalizedError` に準拠させる
+- [ ] TFT 側のログの書式が変わると、何も言わずに録画されなくなる。TFT が動いているのにログが無い、または判定に使う行を一度も読めていないときに警告する
+- [ ] ストリームのエラーが 3 回ログに出る（`Recorder` と `RecorderViewModel` の 2 箇所）
+
+## 5. リファクタ・掃除
+
+- [ ] 使われていないコードを消す
+  - `RecordingPaths.isTFTRecording`（LoL 時代の判定）
+  - `Notifier.postSuccess`、`CLIError.usage` / `.io`、`RecorderError.streamAborted`
+  - `Diagnostics.snapshot` の `expectedFrame`、`RecordingRotator.RotationOutcome`、`rotate(excluding:)`（効果がない）、`RecordingSession.startedAt`
+  - `deleteLegacyRaws`（2026-04 の移行処理）。起動のたびに保存先全体を走査している
+  - テストランナーの `expectThrows` / `expectThrowsKind` / `runAsync`
+- [ ] 古いコメントを直す: trim・upload・copy chapters への言及、LoL と Rift、もう存在しない `CLIDebug.swift`、`Diagnostics` の「ログ以外の効果はない」（実際は録画を分割する）
+- [ ] 置き場所を整理する: `CLI.swift` に defaults のキー、`recordingsRoot()`、`DateFormatter`、`Array[safe:]` が同居している。`RecordingsIndex.swift` は名前と中身が合っていない
+- [ ] テスト
+  - Swift Testing は、プラグインのパス（`-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`）を指定すれば今の Command Line Tools で動く（確認済み）。自前のランナーをやめて `swift test` に移す
+  - テストの実行が本物の `~/Library/Logs/TFTRecorder/recorder.log` に書き込む。テスト中はログの出力先を差し替える
+  - `TFTMatchLogTests` の `TempLog` が一時ディレクトリを消さない
+- [ ] 小さいもの
+  - サブコマンドを打ち間違えると、メニューバーアプリがもう 1 つ起動する（`Entry.swift`）
+  - メニューを開くたびに、メインスレッドで保存先を再帰的に走査している
+  - `DateFormatter` のロケールとカレンダーが固定されておらず、和暦の設定だとフォルダ名が変わる
+  - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する
+  - `record --seconds` に負数を渡すとクラッシュする
+  - `watch-log --once` が過去の edge に現在時刻を付ける
+
+## 6. 公開（仮称「TFT Screen Recorder for Mac」）
+
+### 名前と法務
+
+- [ ] 名前を決める。「TFT」「Teamfight Tactics」は Riot Games の商標なので、製品名に含めてよいかを Riot のファンコンテンツの方針（Legal Jibber Jabber）で確認する
+- [ ] Riot の方針に沿った免責文（Riot Games の公認ではない旨）を README とアプリの About に入れる
+- [ ] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
+- [ ] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）
+- [ ] プライバシーの説明: `TFT.log` にはアカウントの識別子なども含まれるが、読むのは試合の開始・終了の行だけで、外部には何も送らないことを書く
+
+### 名前の変更に伴う作業
+
+- [ ] bundle ID（今は `com.ash1day.tftrecorder`）、実行ファイル名、`CFBundleDisplayName`、Logger の subsystem を新しい名前にする
+- [ ] ログのフォルダ（`~/Library/Logs/TFTRecorder`）と既定の保存先（`~/Movies/TFTRecorder`）を新しい名前にする
+- [ ] 既存の設定（UserDefaults の保存先・自動削除など）を新しい bundle ID に移す。録画権限は付け直しになる
+
+### 配布
+
+- [ ] Developer ID で署名して公証する（Apple Developer Program、Hardened Runtime、`notarytool`、staple）。今の Apple Development 証明書は期限切れで、そもそも配布には使えない
+- [ ] 配布形態を決める: GitHub Releases の zip / dmg、Homebrew cask
+- [ ] 自動アップデート（Sparkle など）を入れるか決める
+- [ ] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
+- [ ] バージョン番号の付け方を決める（今は `0.1.0` 固定）
+- [ ] `Makefile` の `codesign --deep` を見直す
+
+### 他人が使える状態にする
+
+- [ ] 初回起動の案内: 録画権限（今は警告を出して終了するだけ）、通知、ログイン時の起動
+- [ ] TFT がウィンドウモードでないことを検出して案内する（`GameUserSettings.ini` の `FullscreenMode`）
+- [ ] TFT がインストールされていない、ログが見つからないときの表示
+- [ ] 設定画面: 保存先、自動削除、画質（ビットレート・解像度）
+- [ ] UI を英語と日本語に対応させる
+- [ ] アプリのアイコン
+- [ ] 外付けディスクや単一ディスプレイなど、自分の環境の前提を外す（1 と 3 の該当項目）
+
+### リポジトリ
+
+- [ ] README を利用者向けに書き直す: インストール、権限、ウィンドウモード、トラブルシューティング、スクリーンショット。非公開の tft-analyzer への言及をどうするか決める
+- [ ] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。差し替えるか、名前が映らない場面に切り直す
+- [ ] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
+- [ ] README の `tccutil reset Microphone` を消す（マイクは使っていない）
