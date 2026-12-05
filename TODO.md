@@ -90,10 +90,10 @@
     - 開発者ポリシー（https://developer.riotgames.com/policies/general、API を使う製品向け）: 「[製品名] isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.」を見える場所に出す。商標の使用は「製品の中核の価値に欠かせない場合」に限る。不公平な有利を生む製品は不可
     - ファンアプリの多くは独自の名前（CommunityDragon、Rifty など）にして、説明文で対象のゲームを書いている
   - おすすめ: 製品名には「TFT」を入れず独自の名前にし、説明に「Teamfight Tactics のための録画アプリ」と書く。どうしても入れるなら Riot に問い合わせる
-- [ ] Riot の公認ではない旨の免責文を README とアプリ（About）に入れる。文面は開発者ポリシーの定型文に合わせた
-- [ ] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
+- [x] Riot の公認ではない旨の免責文を README とアプリ（About）に入れる。文面は開発者ポリシーの定型文に合わせた
+- [x] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
 - [x] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）。MIT にした
-- [ ] プライバシーの説明: `TFT.log` にはアカウントの識別子なども含まれるが、読むのは試合の開始・終了の行だけで、外部には何も送らないことを書く
+- [x] プライバシーの説明: `TFT.log` にはアカウントの識別子なども含まれるが、読むのは試合の開始・終了の行だけで、外部には何も送らないことを書く（README の Privacy）
 
 ### 名前の変更に伴う作業
 
@@ -125,8 +125,10 @@
 
 ### リポジトリ
 
-- [ ] README を利用者向けに書き直す: インストール、権限、ウィンドウモード、トラブルシューティング、スクリーンショット。非公開の tft-analyzer への言及をどうするか決める
+- [x] README を利用者向けに書き直す: インストール、権限、ウィンドウモード、トラブルシューティング、スクリーンショット。非公開の tft-analyzer への言及をどうするか決める
+  - 対応: 利用者向け（できること・できないこと、必要なもの、初回起動、使い方、設定、プライバシー、トラブルシューティング）と開発者向け（ビルド、偽のログでの確認、CLI、仕組み）に分けた。非公開の tft-analyzer へのリンクは外した（公開すると 404 になるため）
+- [ ] README にスクリーンショット（メニュー・セットアップ・設定）を載せる
 - [x] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。テストの中で合成した映像を作るようにして、動画ファイルは消した
   - 要ユーザー: push 済みのコミット（`70eaa7b`）にはまだ残っている。公開前に履歴から消すか（`git filter-repo` と force push）、新しいリポジトリとして公開するかを決める
 - [ ] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
-- [ ] README の `tccutil reset Microphone` を消す（マイクは使っていない）
+- [x] README の `tccutil reset Microphone` を消す（マイクは使っていない）
