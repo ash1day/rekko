@@ -104,7 +104,11 @@
 
 ### 配布
 
-- [ ] Developer ID で署名して公証する（Apple Developer Program、Hardened Runtime、`notarytool`、staple）。今の Apple Development 証明書は期限切れで、そもそも配布には使えない
+- [x] Developer ID で署名して公証する（Apple Developer Program、Hardened Runtime、`notarytool`、staple）。今の Apple Development 証明書は期限切れで、そもそも配布には使えない
+  - 対応: `scripts/release.sh` にまとめた。arm64 でビルドし（TFT 本体が arm64 だけなので x86_64 は作らない）、hardened runtime と timestamp を付けて Developer ID で署名、`notarytool submit --wait`、staple、Gatekeeper の確認、zip と SHA-256 の出力まで。`--skip-notarize` で公証の手前まで確かめられる（ad hoc の hardened runtime 版で録画できることも確認した。entitlement は要らない）
+  - 要ユーザー: Apple Developer Program に登録する（年 99 USD）
+  - 要ユーザー: 「Developer ID Application」の証明書を作り、秘密鍵ごとログインキーチェーンに入れる
+  - 要ユーザー: 公証の資格情報をキーチェーンに保存する（`xcrun notarytool store-credentials tft-notary --apple-id … --team-id … --password <App 用パスワード>`）。そのあと `DEVELOPER_ID=… NOTARY_PROFILE=tft-notary scripts/release.sh` を実行する
 - [ ] 配布形態を決める: GitHub Releases の zip / dmg、Homebrew cask
 - [ ] 自動アップデート（Sparkle など）を入れるか決める
 - [x] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する

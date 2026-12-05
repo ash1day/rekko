@@ -104,6 +104,8 @@ swift build       # debug build into .build/debug/ (no launch at login)
 make install SIGNING_IDENTITY="Apple Development: you@example.com (TEAMID)"
 ```
 
+`scripts/release.sh` builds a release: signed with a Developer ID, notarized, stapled and zipped. The top of the script lists what it needs.
+
 ### Testing without a match
 
 The app takes `-tftLogPath` and `-recordingsFolderPath` on the command line, so the whole begin → record → end → save path can be run against a log you write yourself. It records the TFT window, so TFT must be open (any screen works, not a match).
