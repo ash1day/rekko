@@ -150,9 +150,13 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
             }
         }
         // Let samples already queued land before the inputs are finished.
-        sampleQueue.sync {
+        let frames = sampleQueue.sync {
             watchdog?.cancel()
             watchdog = nil
+            return writer.map { ($0.offeredVideoFrames, $0.droppedVideoFrames) }
+        }
+        if let (offered, dropped) = frames {
+            AppLogger.info("\(outputURL.lastPathComponent): \(offered) frames, \(dropped) dropped")
         }
         try await writer?.finish()
     }

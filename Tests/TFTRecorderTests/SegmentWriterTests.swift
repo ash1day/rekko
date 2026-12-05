@@ -33,6 +33,21 @@ struct SegmentWriterTests {
         #expect(kept >= sent * 95 / 100, "kept \(kept) of \(sent) frames")
     }
 
+    @Test("SegmentWriter counts the frames it is handed and the ones it drops")
+    func countsOfferedAndDroppedFrames() async throws {
+        // Fed faster than any encoder keeps up with, so some are dropped.
+        let dir = try TempDir()
+        let url = dir.url.appendingPathComponent("clip.mov")
+        let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: 1920, height: 1080))
+
+        try await SyntheticMedia.feed(writer, seconds: 2, width: 1920, height: 1080, pace: .zero)
+        try await writer.finish()
+
+        let kept = try await SyntheticMedia.videoSampleCount(in: url)
+        #expect(writer.offeredVideoFrames == 2 * Int(SyntheticMedia.frameRate))
+        #expect(writer.offeredVideoFrames - writer.droppedVideoFrames == kept)
+    }
+
     @Test("SegmentWriter drops audio that arrives before the first video frame")
     func dropsAudioBeforeTheFirstVideoFrame() async throws {
         let dir = try TempDir()

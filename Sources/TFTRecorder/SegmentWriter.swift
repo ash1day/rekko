@@ -19,6 +19,10 @@ final class SegmentWriter: @unchecked Sendable {
     private let video: AVAssetWriterInput.SampleBufferReceiver
     private let audio: AVAssetWriterInput.SampleBufferReceiver
     private var sessionStarted = false
+    // Video frames handed to the writer, and those the encoder was not ready
+    // for; logged at the end of a segment.
+    private(set) var offeredVideoFrames = 0
+    private(set) var droppedVideoFrames = 0
 
     init(
         url: URL,
@@ -81,7 +85,10 @@ final class SegmentWriter: @unchecked Sendable {
             writer.startSession(atSourceTime: sampleBuffer.presentationTimeStamp)
             sessionStarted = true
         }
-        return try video.appendImmediately(Self.ready(sampleBuffer))
+        offeredVideoFrames += 1
+        let appended = try video.appendImmediately(Self.ready(sampleBuffer))
+        if !appended { droppedVideoFrames += 1 }
+        return appended
     }
 
     // Audio that arrives before the first video frame has no session to land in.
