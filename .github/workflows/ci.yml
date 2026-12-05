@@ -28,8 +28,11 @@ jobs:
       - name: Build (warnings are errors)
         run: swift build -Xswiftc -warnings-as-errors
 
+      # One test checks that a live 1080p 60 fps source keeps its frames. The
+      # runner has few cores, and in parallel the other tests that encode video
+      # take the CPU it needs; a recording only ever encodes one video at a time.
       - name: Test
-        run: make test
+        run: make test TEST_ARGS=--no-parallel
 
       # Checks that the bundle assembles; ad-hoc signed, not for distribution.
       - name: App bundle

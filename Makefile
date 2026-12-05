@@ -38,8 +38,11 @@ release:
 TESTING_PLUGINS := $(shell xcode-select -p)/usr/lib/swift/host/plugins/testing
 SWIFT_TEST_FLAGS := $(if $(wildcard $(TESTING_PLUGINS)),-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS))
 
+# Extra arguments for swift test, e.g. TEST_ARGS=--no-parallel.
+TEST_ARGS ?=
+
 test:
-	swift test $(SWIFT_TEST_FLAGS)
+	swift test $(SWIFT_TEST_FLAGS) $(TEST_ARGS)
 
 # The bundle holds one executable and no nested code, so it is signed as a
 # whole without --deep.
