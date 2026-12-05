@@ -16,6 +16,9 @@ struct Entry {
             return
         }
 
+        // One copy of the app at a time; it is held until the process ends.
+        guard let lock = InstanceLock.forApp() else { return }
         MenuBarApp.main()
+        withExtendedLifetime(lock) {}
     }
 }

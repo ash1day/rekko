@@ -47,6 +47,12 @@ public enum AppLogger {
         system.info("\(message, privacy: .public)")
     }
 
+    // Waits for the lines written so far to reach the file; for a process
+    // about to exit.
+    static func flush() {
+        queue.sync {}
+    }
+
     private static func write(level: String, message: String) {
         guard let file = fileURL else { return }
         let line = "[\(dateFormatter.string(from: Date()))] \(level) \(message)\n"
