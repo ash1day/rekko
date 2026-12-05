@@ -24,6 +24,20 @@ struct SessionFinalizerTests {
         #expect(!FileManager.default.fileExists(atPath: part1.path))
     }
 
+    @Test("a session whose segments never got a frame is nothing recorded, not a failure")
+    func reportsNothingRecorded() async throws {
+        // An empty segment leaves no file: the stream stopped before its
+        // first frame.
+        let dir = try TempDir()
+        let final = dir.url.appendingPathComponent("2026-12-05_120000_TFT.mp4")
+
+        let result = await SessionFinalizer.finalize(
+            FinishedSession(originalURL: final, parts: [RecordingPaths.partURL(for: final, index: 1)])
+        )
+
+        #expect(result == .nothingRecorded)
+    }
+
     @Test("a file already at the recording's name survives a join that fails")
     func keepsTheExistingFileWhenTheJoinFails() async throws {
         // Left by an earlier finalize whose parts could not be removed; the

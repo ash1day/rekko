@@ -220,6 +220,7 @@ public enum CLI {
         switch await SessionFinalizer.finalize(FinishedSession(originalURL: parsed.output, parts: [part])) {
         case .saved: AppLogger.consoleInfo("done.")
         case .failed(let message): throw CLIError.recordingFailed(message)
+        case .nothingRecorded: throw CLIError.recordingFailed("no frame arrived from the window")
         }
     }
 }

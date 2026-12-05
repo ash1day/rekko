@@ -46,6 +46,8 @@ struct FinishedSession: Sendable, Equatable {
 enum FinalizeResult: Sendable, Equatable {
     case saved(URL)
     case failed(String)
+    // No part has a frame: the recording stopped before anything was captured.
+    case nothingRecorded
 }
 
 @MainActor
@@ -353,6 +355,7 @@ final class RecordingCoordinator {
         switch result {
         case .saved(let url): status.lastRecording = url
         case .failed(let message): status.lastError = .saveFailed(message)
+        case .nothingRecorded: break
         }
     }
 

@@ -106,14 +106,21 @@ final class SegmentWriter: @unchecked Sendable {
         return CMReadySampleBuffer(unsafeBuffer: unshared)
     }
 
+    // A segment that never got a frame has nothing to write, and finishing
+    // it fails (-11800); it is dropped instead.
     func finish() async throws {
+        guard sessionStarted else {
+            cancel()
+            return
+        }
         video.finish()
         audio.finish()
         await writer.finishWriting()
         guard writer.status == .completed else {
-            throw RecorderError.writerFinishFailed(
-                "status=\(writer.status.rawValue) \(writer.error.map { "\($0)" } ?? "no error")"
-            )
+            // The whole NSError (with its pointers) goes to the log; the
+            // notification gets its description.
+            AppLogger.error("finishing \(url.lastPathComponent): status=\(writer.status.rawValue) \(writer.error.map { "\($0)" } ?? "no error")")
+            throw RecorderError.writerFinishFailed(writer.error?.localizedDescription ?? "status \(writer.status.rawValue)")
         }
     }
 

@@ -11,8 +11,11 @@ enum SessionFinalizer {
     ) async -> FinalizeResult {
         let fm = FileManager.default
         let final = session.originalURL
+        // A segment that never got a frame leaves no file behind.
+        let written = session.parts.filter { fm.fileExists(atPath: $0.path) }
+        guard !written.isEmpty else { return .nothingRecorded }
         var parts: [URL] = []
-        for part in session.parts {
+        for part in written {
             if await isPlayable(part) {
                 parts.append(part)
             } else {
@@ -20,7 +23,7 @@ enum SessionFinalizer {
             }
         }
         guard !parts.isEmpty else {
-            return .failed("no segment of \(final.lastPathComponent) plays; kept \(session.parts.map(\.path))")
+            return .failed("no segment of \(final.lastPathComponent) plays; kept \(written.map(\.path))")
         }
         // Written under a hidden name first, so that a file already at the
         // final name is replaced only by a join that worked.

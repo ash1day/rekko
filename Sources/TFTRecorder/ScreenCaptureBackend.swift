@@ -34,6 +34,7 @@ final class ScreenCaptureBackend: RecordingBackend {
         switch result {
         case .saved(let url): AppLogger.info("recording saved: \(url.path) (\(session.parts.count) part(s))")
         case .failed(let reason): AppLogger.error("recording not saved: \(reason)")
+        case .nothingRecorded: AppLogger.info("nothing recorded for \(session.originalURL.lastPathComponent)")
         }
         return result
     }

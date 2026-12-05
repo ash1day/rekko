@@ -80,6 +80,19 @@ struct SegmentWriterTests {
         try await writer.finish()
     }
 
+    @Test("a segment that never received a frame finishes quietly and leaves no file")
+    func finishesAnEmptySegment() async throws {
+        // The stream started but stopped before its first frame (the match
+        // ended, the window closed): nothing was recorded, nothing failed.
+        let dir = try TempDir()
+        let url = dir.url.appendingPathComponent("clip.mov")
+        let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: 320, height: 180))
+
+        try await writer.finish()
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test("a cancelled segment leaves no file behind")
     func cancelRemovesTheFile() async throws {
         let dir = try TempDir()

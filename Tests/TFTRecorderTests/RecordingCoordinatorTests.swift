@@ -249,6 +249,19 @@ struct RecordingCoordinatorTests {
         #expect(h.coordinator.status.lastError == .startFailed("disk full"))
     }
 
+    @Test("a recording that captured nothing ends without a failure to report")
+    func nothingRecordedIsNotAFailure() async {
+        let h = Harness()
+        h.backend.finalizeResult = { _ in .nothingRecorded }
+        await h.coordinator.handle(.matchBegan)
+
+        await h.coordinator.handle(.matchEnded)
+        await h.coordinator.finalizations()
+
+        #expect(h.coordinator.status.lastError == nil)
+        #expect(h.coordinator.status.lastRecording == nil)
+    }
+
     @Test("a segment that stops receiving frames is reported while it keeps recording")
     func reportsAStalledSegment() async throws {
         let h = Harness()
