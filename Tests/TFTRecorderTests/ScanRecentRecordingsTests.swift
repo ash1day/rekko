@@ -9,6 +9,7 @@ struct ScanRecentRecordingsTests {
         let result = scanRecentRecordings(at: missing, limit: 5)
         #expect(result.isEmpty)
     }
+
     @Test("finds mp4 files sorted newest first and respects limit") func findsMp4FilesSortedNewestFirstAndRespectsLimit() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
@@ -37,6 +38,7 @@ struct ScanRecentRecordingsTests {
         let top1 = scanRecentRecordings(at: root, limit: 1)
         #expect(top1.map { $0.lastPathComponent } == ["c.mp4"])
     }
+
     @Test("excludes part mp4 segments from the recent list") func excludesPartMp4SegmentsFromTheRecentList() throws {
         // Transient `<stem>.partN.mp4` segments belong to an active or
         // concat-failed session; surfacing them in "Recent Recordings"

@@ -1,14 +1,21 @@
 import Foundation
 import os
 
-enum AppLogger {
-    static let file: URL = {
-        let logs = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("Logs")
-            .appendingPathComponent("TFTRecorder")
-        try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
-        return logs.appendingPathComponent("recorder.log")
-    }()
+public enum AppLogger {
+    static let defaultFileURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Logs/TFTRecorder/recorder.log")
+
+    // nil until the executable turns file logging on, so the test process never
+    // appends to the user's log.
+    private static let fileState = OSAllocatedUnfairLock<URL?>(initialState: nil)
+    static var fileURL: URL? { fileState.withLock { $0 } }
+
+    public static func enableFileLogging() {
+        try? FileManager.default.createDirectory(
+            at: defaultFileURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        fileState.withLock { $0 = defaultFileURL }
+    }
 
     private static let queue = DispatchQueue(label: "tft.recorder.logger")
     private static let system = Logger(subsystem: "com.ash1day.tftrecorder", category: "app")
@@ -41,6 +48,7 @@ enum AppLogger {
     }
 
     private static func write(level: String, message: String) {
+        guard let file = fileURL else { return }
         let line = "[\(dateFormatter.string(from: Date()))] \(level) \(message)\n"
         queue.async {
             guard let data = line.data(using: .utf8) else { return }

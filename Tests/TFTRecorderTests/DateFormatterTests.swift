@@ -19,14 +19,17 @@ struct DateFormatterTests {
         let stamp = DateFormatter.fileStamp.string(from: fixedDate())
         #expect(stamp.range(of: #"^\d{4}-\d{2}-\d{2}_\d{6}$"#, options: .regularExpression) != nil)
     }
+
     @Test("monthFolder matches YYYY-MM shape") func monthFolderMatchesYYYYMMShape() {
         let stamp = DateFormatter.monthFolder.string(from: fixedDate())
         #expect(stamp.range(of: #"^\d{4}-\d{2}$"#, options: .regularExpression) != nil)
     }
+
     @Test("fileStamp is 17 characters long") func fileStampIs17CharactersLong() {
         let stamp = DateFormatter.fileStamp.string(from: Date())
         #expect(stamp.count == 17)
     }
+
     @Test("monthFolder is 7 characters long") func monthFolderIs7CharactersLong() {
         let stamp = DateFormatter.monthFolder.string(from: Date())
         #expect(stamp.count == 7)

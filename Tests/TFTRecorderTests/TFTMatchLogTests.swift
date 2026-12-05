@@ -16,17 +16,20 @@ private enum Line {
 }
 
 struct TFTMatchLogTests {
-    @Test("TFTLogSignal parses a browse to a game server as remoteBrowse") func tFTLogSignalParsesABrowseToAGameServerAsRemoteBrowse() {
+    @Test("TFTLogSignal parses a browse to a game server as remoteBrowse") func tftLogSignalParsesABrowseToAGameServerAsRemoteBrowse() {
         #expect(TFTLogSignal.parse(Line.remoteBrowse) == .remoteBrowse)
     }
-    @Test("TFTLogSignal parses a browse to a local map as localBrowse") func tFTLogSignalParsesABrowseToALocalMapAsLocalBrowse() {
+
+    @Test("TFTLogSignal parses a browse to a local map as localBrowse") func tftLogSignalParsesABrowseToALocalMapAsLocalBrowse() {
         #expect(TFTLogSignal.parse(Line.leaveMatch) == .localBrowse)
     }
-    @Test("TFTLogSignal ignores the LogNet echo and other lines") func tFTLogSignalIgnoresTheLogNetEchoAndOtherLines() {
+
+    @Test("TFTLogSignal ignores the LogNet echo and other lines") func tftLogSignalIgnoresTheLogNetEchoAndOtherLines() {
         #expect(TFTLogSignal.parse(Line.netEcho) == nil)
         #expect(TFTLogSignal.parse(Line.inGame) == nil)
     }
-    @Test("TFTLogSignal parses the BOM-prefixed header as logOpened") func tFTLogSignalParsesTheBOMPrefixedHeaderAsLogOpened() {
+
+    @Test("TFTLogSignal parses the BOM-prefixed header as logOpened") func tftLogSignalParsesTheBOMPrefixedHeaderAsLogOpened() {
         #expect(TFTLogSignal.parse(Line.logOpened) == .logOpened)
     }
 
@@ -35,12 +38,14 @@ struct TFTMatchLogTests {
         #expect(tracker.feed(Line.remoteBrowse) == .began)
         #expect(tracker.inMatch)
     }
+
     @Test("MatchTracker ends a match on a browse back to a local map") func matchTrackerEndsAMatchOnABrowseBackToALocalMap() {
         var tracker = MatchTracker()
         _ = tracker.feed(Line.remoteBrowse)
         #expect(tracker.feed(Line.leaveMatch) == .ended)
         #expect(!tracker.inMatch)
     }
+
     @Test("MatchTracker ignores local browses outside a match") func matchTrackerIgnoresLocalBrowsesOutsideAMatch() {
         // Launch goes Bootstrap -> Frontend; leaving a match goes ?closed -> Frontend.
         // Neither Frontend hop may report a second end.
@@ -50,12 +55,14 @@ struct TFTMatchLogTests {
         _ = tracker.feed(Line.leaveMatch)
         #expect(tracker.feed(Line.toFrontend) == nil)
     }
+
     @Test("MatchTracker does not begin twice while already in a match") func matchTrackerDoesNotBeginTwiceWhileAlreadyInAMatch() {
         var tracker = MatchTracker()
         _ = tracker.feed(Line.remoteBrowse)
         #expect(tracker.feed(Line.remoteBrowse) == nil)
         #expect(tracker.inMatch)
     }
+
     @Test("MatchTracker ends a match when a new log file starts") func matchTrackerEndsAMatchWhenANewLogFileStarts() {
         // TFT crashed or was quit mid-match and has been relaunched: the old
         // match never logged its ?closed browse.
@@ -76,6 +83,7 @@ struct TFTMatchLogTests {
         let cursor = LogTail.Cursor(inode: 7, offset: 100)
         #expect(LogTail.next(cursor, inode: 7, size: 150) == .append(from: 100))
     }
+
     @Test("LogTail rereads from the top when TFT.log is a new file") func logTailRereadsFromTheTopWhenTFTLogIsANewFile() {
         // TFT renames the old log to TFT-backup-*.log on launch and starts a new
         // TFT.log, which may already be larger than the old offset.
@@ -83,10 +91,12 @@ struct TFTMatchLogTests {
         #expect(LogTail.next(cursor, inode: 8, size: 500) == .reopen)
         #expect(LogTail.next(nil, inode: 8, size: 500) == .reopen)
     }
+
     @Test("LogTail rereads from the top when the same file shrank") func logTailRereadsFromTheTopWhenTheSameFileShrank() {
         let cursor = LogTail.Cursor(inode: 7, offset: 100)
         #expect(LogTail.next(cursor, inode: 7, size: 40) == .reopen)
     }
+
     @Test("LogTail does nothing when the file has not grown") func logTailDoesNothingWhenTheFileHasNotGrown() {
         let cursor = LogTail.Cursor(inode: 7, offset: 100)
         #expect(LogTail.next(cursor, inode: 7, size: 100) == nil)
@@ -94,13 +104,14 @@ struct TFTMatchLogTests {
 }
 
 struct TFTLogReaderTests {
-    @Test("TFTLogReader reports a match that began in the log") func tFTLogReaderReportsAMatchThatBeganInTheLog() throws {
+    @Test("TFTLogReader reports a match that began in the log") func tftLogReaderReportsAMatchThatBeganInTheLog() throws {
         let log = try TempLog()
         try log.write(Line.logOpened, Line.toFrontend, Line.remoteBrowse)
         var reader = TFTLogReader(url: log.url)
         #expect(reader.poll() == [.began])
     }
-    @Test("TFTLogReader reads only what was appended since the last poll") func tFTLogReaderReadsOnlyWhatWasAppendedSinceTheLastPoll() throws {
+
+    @Test("TFTLogReader reads only what was appended since the last poll") func tftLogReaderReadsOnlyWhatWasAppendedSinceTheLastPoll() throws {
         let log = try TempLog()
         try log.write(Line.logOpened, Line.remoteBrowse)
         var reader = TFTLogReader(url: log.url)
@@ -108,7 +119,8 @@ struct TFTLogReaderTests {
         try log.append(Line.netEcho, Line.leaveMatch)
         #expect(reader.poll() == [.ended])
     }
-    @Test("TFTLogReader ends the match when TFT relaunches into a new log") func tFTLogReaderEndsTheMatchWhenTFTRelaunchesIntoANewLog() throws {
+
+    @Test("TFTLogReader ends the match when TFT relaunches into a new log") func tftLogReaderEndsTheMatchWhenTFTRelaunchesIntoANewLog() throws {
         let log = try TempLog()
         try log.write(Line.logOpened, Line.remoteBrowse)
         var reader = TFTLogReader(url: log.url)
@@ -121,14 +133,21 @@ struct TFTLogReaderTests {
     }
 }
 
-private struct TempLog {
+// A TFT.log in its own temporary folder, removed with the folder (backups
+// included) when the test lets go of it.
+private final class TempLog {
     let url: URL
+    private let dir: URL
 
     init() throws {
-        let dir = FileManager.default.temporaryDirectory
+        dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("TFTLogReaderTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("TFT.log")
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: dir)
     }
 
     func write(_ lines: String...) throws {

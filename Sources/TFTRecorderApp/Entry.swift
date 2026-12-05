@@ -4,6 +4,7 @@ import TFTRecorder
 @main
 struct Entry {
     static func main() async {
+        AppLogger.enableFileLogging()
         let args = Array(CommandLine.arguments.dropFirst())
 
         // CLI subcommands run then exit. The menu bar app is the default when launched

@@ -62,7 +62,7 @@
   - テストランナーの `expectThrows` / `expectThrowsKind` / `runAsync`
 - [ ] 古いコメントを直す: trim・upload・copy chapters への言及、LoL と Rift、もう存在しない `CLIDebug.swift`、`Diagnostics` の「ログ以外の効果はない」（実際は録画を分割する）
 - [ ] 置き場所を整理する: `CLI.swift` に defaults のキー、`recordingsRoot()`、`DateFormatter`、`Array[safe:]` が同居している。`RecordingsIndex.swift` は名前と中身が合っていない
-- [ ] テスト
+- [x] テスト
   - Swift Testing は、プラグインのパス（`-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`）を指定すれば今の Command Line Tools で動く（確認済み）。自前のランナーをやめて `swift test` に移す
   - テストの実行が本物の `~/Library/Logs/TFTRecorder/recorder.log` に書き込む。テスト中はログの出力先を差し替える
   - `TFTMatchLogTests` の `TempLog` が一時ディレクトリを消さない
