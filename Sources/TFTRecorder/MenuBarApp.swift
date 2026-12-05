@@ -54,9 +54,12 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
     // the main queue is draining (a dispatch source, a task, a SwiftUI action
     // delivered through the queue), that task could never run: the app would
     // hang with the recording unsaved. From the run loop's own block list the
-    // main queue keeps draining.
+    // main queue keeps draining. The main run loop runs its blocks on the main
+    // thread, which is the main actor's.
     static func quit() {
-        RunLoop.main.perform { NSApp.terminate(nil) }
+        RunLoop.main.perform {
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
     }
 
     // `kill` and launchd send SIGTERM, which would otherwise end the process
