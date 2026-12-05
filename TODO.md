@@ -82,10 +82,17 @@
 
 ### 名前と法務
 
-- [ ] 名前を決める。「TFT」「Teamfight Tactics」は Riot Games の商標なので、製品名に含めてよいかを Riot のファンコンテンツの方針（Legal Jibber Jabber）で確認する
-- [ ] Riot の方針に沿った免責文（Riot Games の公認ではない旨）を README とアプリの About に入れる
+- [ ] 要ユーザー: 名前を決める。仮の名前は「TFT Screen Recorder」（bundle ID `com.ash1day.tftscreenrecorder`）
+  - Riot の方針（2026-12-05 に確認。法的な助言ではない）
+    - ファンコンテンツの方針「Legal Jibber Jabber」（https://www.riotgames.com/en/legal）の 5 節: 書面のライセンスがなければ、Riot のロゴと商標はプロジェクトの中でも、サイト・広告・動画でも使えない。商標を含むドメインや SNS アカウントも取れない。「TFT」「Teamfight Tactics」が商標なら、製品名に入れるのはこれに当たりうる
+    - 同じく「ゲームとアプリでの Riot の IP の使用は禁止」、App Store / Google Play での配布はライセンスか API キーが要る。このアプリは Riot のアセット（絵・ロゴ・音）を使わず、ログを読んで画面を録るだけ
+    - 6 節: 公開するなら次の文を見やすい場所に出す。「[タイトル] was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.」（アセットを使っていないので、後半は合わない）
+    - 開発者ポリシー（https://developer.riotgames.com/policies/general、API を使う製品向け）: 「[製品名] isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.」を見える場所に出す。商標の使用は「製品の中核の価値に欠かせない場合」に限る。不公平な有利を生む製品は不可
+    - ファンアプリの多くは独自の名前（CommunityDragon、Rifty など）にして、説明文で対象のゲームを書いている
+  - おすすめ: 製品名には「TFT」を入れず独自の名前にし、説明に「Teamfight Tactics のための録画アプリ」と書く。どうしても入れるなら Riot に問い合わせる
+- [ ] Riot の公認ではない旨の免責文を README とアプリ（About）に入れる。文面は開発者ポリシーの定型文に合わせた
 - [ ] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
-- [ ] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）
+- [x] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）。MIT にした
 - [ ] プライバシーの説明: `TFT.log` にはアカウントの識別子なども含まれるが、読むのは試合の開始・終了の行だけで、外部には何も送らないことを書く
 
 ### 名前の変更に伴う作業
