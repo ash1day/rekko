@@ -11,6 +11,13 @@ struct CaptureGeometryTests {
         #expect(CaptureGeometry.titleBarHeight(windowSize: window) == 32)
     }
 
+    @Test("a window that is all 16:9 game area has no title bar to cut")
+    func noTitleBarOnAWindowThatIsAllGame() {
+        // Borderless or fullscreen at 1920×1080: cutting 32 pt would lose
+        // the top of the game.
+        #expect(CaptureGeometry.titleBarHeight(windowSize: CGSize(width: 1920, height: 1080)) == 0)
+    }
+
     @Test("a game area that is not 16:9 falls back to the usual title bar")
     func fallsBackForOtherAspectRatios() {
         // 1680×1050 (16:10) under a 32 pt title bar.
@@ -25,6 +32,17 @@ struct CaptureGeometryTests {
         let rect = CaptureGeometry.sourceRect(window: window, display: display)
 
         #expect(rect == CGRect(x: 100, y: 82, width: 1920, height: 1080))
+    }
+
+    @Test("a window that covers its whole display is captured whole")
+    func windowCoveringTheDisplay() {
+        // Fullscreen or Borderless on a 16:10 MacBook display: no title bar,
+        // though the shape is not 16:9.
+        let display = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+
+        let rect = CaptureGeometry.sourceRect(window: display, display: display)
+
+        #expect(rect == CGRect(x: 0, y: 0, width: 1728, height: 1117))
     }
 
     @Test("the display a window is on is the one holding most of it")

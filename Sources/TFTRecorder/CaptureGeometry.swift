@@ -9,18 +9,22 @@ enum CaptureGeometry {
     private static let plausibleTitleBar: ClosedRange<CGFloat> = 20...40
 
     // The title bar of TFT's window: whatever sits above a 16:9 game area.
-    // Another aspect ratio (TFT offers 16:10 resolutions) gives an implausible
-    // height, and the usual 32 pt stands in.
+    // A window that is 16:9 itself (Borderless, Fullscreen) has none. Another
+    // aspect ratio (TFT offers 16:10 resolutions) gives an implausible height,
+    // and the usual 32 pt stands in.
     static func titleBarHeight(windowSize: CGSize) -> CGFloat {
         let above16By9 = windowSize.height - windowSize.width * 9 / 16
+        if abs(above16By9) < 2 { return 0 }
         return plausibleTitleBar.contains(above16By9) ? above16By9 : defaultTitleBarHeight
     }
 
     // The game area of `window` (its frame minus the title bar), relative to
     // the display it is on: SCStreamConfiguration.sourceRect is in the
     // display's own coordinates, not the global ones window frames use.
+    // A window covering its whole display (Fullscreen, Borderless) has no
+    // title bar, whatever its shape.
     static func sourceRect(window: CGRect, display: CGRect) -> CGRect {
-        let titleBar = titleBarHeight(windowSize: window.size)
+        let titleBar = window.contains(display) ? 0 : titleBarHeight(windowSize: window.size)
         return CGRect(
             x: window.minX - display.minX,
             y: window.minY - display.minY + titleBar,
