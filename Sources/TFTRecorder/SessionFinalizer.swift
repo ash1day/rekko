@@ -29,7 +29,7 @@ enum SessionFinalizer {
             for part in parts { try? fm.removeItem(at: part) }
             return .saved(final)
         } catch {
-            return .failed("\(error)")
+            return .failed("\(error.localizedDescription); kept \(parts.map(\.path))")
         }
     }
 

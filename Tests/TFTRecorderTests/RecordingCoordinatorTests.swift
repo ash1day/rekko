@@ -32,8 +32,10 @@ final class FakeSegment: Segment {
     }
 }
 
-struct FakeError: Error, CustomStringConvertible {
-    let description: String
+// Like the real errors: what the user should read is errorDescription.
+struct FakeError: LocalizedError {
+    let errorDescription: String?
+    init(description: String) { errorDescription = description }
 }
 
 @MainActor

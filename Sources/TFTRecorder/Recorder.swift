@@ -203,7 +203,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
         } catch {
             writerFailed = true
             AppLogger.error("writing \(outputURL.lastPathComponent) failed: \(error)")
-            onEvent?(.writerFailed("\(error)"))
+            onEvent?(.writerFailed(error.localizedDescription))
         }
     }
 

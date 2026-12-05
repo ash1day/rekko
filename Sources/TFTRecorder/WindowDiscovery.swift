@@ -1,7 +1,7 @@
 import Foundation
 import ScreenCaptureKit
 
-enum WindowDiscoveryError: Error, CustomStringConvertible {
+enum WindowDiscoveryError: LocalizedError, CustomStringConvertible {
     case noMatchingWindow(query: String)
     case noMatchingApplication(query: String)
     case noDisplayAvailable
@@ -16,6 +16,8 @@ enum WindowDiscoveryError: Error, CustomStringConvertible {
             return "No SCDisplay available"
         }
     }
+
+    var errorDescription: String? { description }
 }
 
 struct CaptureTarget {

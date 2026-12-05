@@ -306,7 +306,7 @@ final class RecordingCoordinator {
         } catch is WindowDiscoveryError {
         } catch {
             phase = .idle
-            status.lastError = .startFailed("\(error)")
+            status.lastError = .startFailed(error.localizedDescription)
             finalize(session)
         }
     }
@@ -315,7 +315,7 @@ final class RecordingCoordinator {
         do {
             try await segment.stop()
         } catch {
-            status.lastError = .saveFailed("\(error)")
+            status.lastError = .saveFailed(error.localizedDescription)
         }
     }
 

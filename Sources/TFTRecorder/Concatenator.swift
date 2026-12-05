@@ -2,7 +2,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 
-public enum ConcatenatorError: Error, CustomStringConvertible {
+public enum ConcatenatorError: LocalizedError, CustomStringConvertible {
     case noParts
     case missingTrack(URL, String)
     case cannotCreateExporter
@@ -17,6 +17,8 @@ public enum ConcatenatorError: Error, CustomStringConvertible {
         case .exportFailed(let reason): return "export failed: \(reason)"
         }
     }
+
+    public var errorDescription: String? { description }
 }
 
 public enum Concatenator {
