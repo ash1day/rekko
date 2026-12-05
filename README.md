@@ -27,6 +27,8 @@ Download the latest release from the [Releases](../../releases) page, unzip it, 
 
 The app lives in the menu bar (the video camera icon); it has no Dock icon. On first launch a **Setup** window lists what it needs and re-checks every couple of seconds, so each item turns green as soon as it is in place:
 
+<img src="docs/images/setup.png" width="520" alt="The Setup window, with all four items checked">
+
 1. **Screen recording** — click *Open System Settings* and turn on TFT Screen Recorder under Privacy & Security → Screen & System Audio Recording. macOS asks you to reopen the app; do so.
 2. **Teamfight Tactics** — installed.
 3. **TFT in Windowed mode** — read from TFT's settings file, so it shows once TFT has been opened.
@@ -39,6 +41,8 @@ The Setup window opens again at launch while screen recording is not allowed, an
 ## Using it
 
 With **Record TFT Matches Automatically** on (the default), there is nothing to do: play, and the recording is saved when you leave the match. The menu shows the state and how long the current recording has run.
+
+<img src="docs/images/menu.png" width="303" alt="The menu bar menu while idle">
 
 | Menu item | |
 |---|---|
@@ -54,6 +58,8 @@ With **Record TFT Matches Automatically** on (the default), there is nothing to 
 The menu bar icon turns into a warning when something keeps a match from being recorded — TFT's log is missing, TFT is not in Windowed mode, or the last recording failed — and the menu says what it is.
 
 ### Settings
+
+<img src="docs/images/settings-recording.png" width="520" alt="Settings, Recording tab: quality and resolution">
 
 - **General** — record automatically, launch at login.
 - **Recording** — quality (Standard 10 Mbps, High 16 Mbps, Maximum 30 Mbps) and resolution (up to 1080p, up to 1440p, or the window's native size: 4K on a Retina display). The default is High, up to 1080p. Changes apply from the next recording.
