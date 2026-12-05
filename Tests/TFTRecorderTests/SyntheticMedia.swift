@@ -75,6 +75,15 @@ enum SyntheticMedia {
     // recorder writes one segment.
     static func writeClip(to url: URL, seconds: Int, width: Int = 320, height: Int = 180) async throws {
         let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: width, height: height))
+        try await feed(writer, seconds: seconds, width: width, height: height)
+        try await writer.finish()
+    }
+
+    // Appends `seconds` of video and audio, interleaved like a live source.
+    static func feed(
+        _ writer: SegmentWriter, seconds: Int, width: Int = 320, height: Int = 180,
+        pace: Duration = .milliseconds(2)
+    ) async throws {
         let frames = seconds * Int(frameRate)
         let chunks = seconds * sampleRate / audioChunkFrames
         var chunk = 0
@@ -88,9 +97,8 @@ enum SyntheticMedia {
             }
             // appendImmediately drops what the encoder is not ready for; pace
             // like a live source so every frame lands.
-            try await Task.sleep(for: .milliseconds(2))
+            try await Task.sleep(for: pace)
         }
-        try await writer.finish()
     }
 }
 
@@ -99,7 +107,12 @@ final class TempDir {
     let url: URL
 
     init() throws {
-        url = FileManager.default.temporaryDirectory
+        // The real path, so it matches what a directory enumeration reports
+        // (/private/var, not the /var symlink; resolvingSymlinksInPath() maps
+        // it back to /var on purpose).
+        let temp = realpath(FileManager.default.temporaryDirectory.path, nil)!
+        defer { free(temp) }
+        url = URL(fileURLWithPath: String(cString: temp))
             .appendingPathComponent("TFTRecorderTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }

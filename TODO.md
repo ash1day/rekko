@@ -5,16 +5,18 @@
 
 ## 1. 録画を失う・壊す不具合（最優先）
 
-- [ ] 録画中に Quit・ログアウト・再起動すると、その試合の動画が再生できなくなる（確認済み: 終了時の処理がない）
+- [x] 録画中に Quit・ログアウト・再起動すると、その試合の動画が再生できなくなる（確認済み: 終了時の処理がない）
   - mp4 は `finishWriting` まで目次が書かれない。残った `.part1.mp4` は Recent にも自動削除にも出ない
   - `MenuBarAppDelegate` で `applicationShouldTerminate` → `.terminateLater`、`stop()` が終わってから reply する
   - 起動時に孤児の `.partN.mp4` を見つけたら知らせる。`movieFragmentInterval` で途中まで再生できるようにするかも検討（mp4 で効くかは未検証）
-- [ ] 失敗しても気づけない
+  - 対応: Quit・SIGTERM で録画を終えて保存してから終了する。セグメントは 2 秒ごとに断片を書く `.partN.mov`（mp4 に断片を入れると `finishWriting` が -16341 で失敗した）にし、保存時に mp4 へ remux する。クラッシュで残ったセグメントは次の起動で保存して知らせる
+- [x] 失敗しても気づけない
   - 保存先のボリュームが外れていると、`/Volumes` の下にフォルダを作れず録画の開始に失敗する（確認済み）。既定の保存先に退避するか、開始前に警告する
   - 録画中に `append` が失敗しても戻り値を捨てていて、試合終了まで「録画中」のまま（`Recorder.handleVideo` / `handleAudio`）
   - `Recorder.stop()` が throw しても `finalizeSession` が正式な名前にリネームし、壊れたファイルが Recent に並ぶ
   - 通知が許可されていないと、失敗の通知が一切出ない。メニューのアイコンや状態表示でも失敗を見せる
   - 最後にサンプルが来た時刻で watchdog をかける（`lastVideoPTS` は今は診断にしか使っていない）
+  - 対応: 保存先が外れていたら既定の保存先に退避して知らせる。書き込みの失敗は次のセグメントで続ける。保存の失敗はパーツを残して知らせる。問題があるとメニューバーのアイコンが警告に変わり、メニューに文面が出る。20 秒フレームが来なければ知らせる
 - [ ] 自動削除（`RecordingRotator`）のロジックが危うい（読解）
   - `planDeletions` は予算に入らない候補を飛ばして次を見るので、新しい大きいファイルを消して古い小さいファイルを残すことがある
   - 保存先以下のすべての `.mp4` が対象。`<yyyy-MM-dd_HHmmss>_TFT.mp4` の形だけに絞る
@@ -22,35 +24,35 @@
   - `removeItem` で即削除している。`trashItem` にする
   - `rotate()` の IO 部分にテストがない
 - [x] 最初の映像フレームで、音声が `startSession` より先に append されうる（読解）。`sessionStarted` をロック内で立て、`startSession` をロック外で呼んでいる。映像と音声を同じ直列キューで受ける
-- [ ] 録画の開始に失敗すると、中身のない `.part1.mp4` が残る（読解）。`Recorder.start()` の失敗経路で `cancelWriting()` を呼ぶ
+- [x] 録画の開始に失敗すると、中身のない `.part1.mp4` が残る（読解）。`Recorder.start()` の失敗経路で `cancelWriting()` を呼ぶ
 
 ## 2. 録画の状態管理を作り直す
 
-- [ ] 入口が 5 つある（ログの edge、ストリームの停止、ウィンドウの変化、TFT の終了、手動操作）。これらが `await` をまたいで交差すると、ファイルが上書きされたり壊れたりしうる（読解、未再現）
+- [x] 入口が 5 つある（ログの edge、ストリームの停止、ウィンドウの変化、TFT の終了、手動操作）。これらが `await` をまたいで交差すると、ファイルが上書きされたり壊れたりしうる（読解、未再現）
   - `Recorder.stop()` の 2 回目の呼び出しは、1 回目の完了を待たずに return する → finalize が書き込み途中のファイルを扱う
   - セグメント再開中にリサイズ処理が別セッションを始めると、`handleStreamFailure` が古い session で上書きする
   - `.starting` 状態がなく、`startWith` が並走しうる
   - セグメント再開後にウィンドウの監視対象（windowID）を張り替えていない
-- [ ] イベントを 1 本の直列キューに流し、状態を 1 つの enum で持つ coordinator に切り出す。`RecorderViewModel`（約 500 行、責務 6 つ）から状態機械を外して、テストを書けるようにする
-- [ ] `startAuto` の「試合が終わったら打ち切る」は、ポーリングループが `startAuto` の中で止まるので、ログの edge では効かない（TFT の終了でしか効かない）
+- [x] イベントを 1 本の直列キューに流し、状態を 1 つの enum で持つ coordinator に切り出す。`RecorderViewModel`（約 500 行、責務 6 つ）から状態機械を外して、テストを書けるようにする
+- [x] `startAuto` の「試合が終わったら打ち切る」は、ポーリングループが `startAuto` の中で止まるので、ログの edge では効かない（TFT の終了でしか効かない）
 
 ## 3. 新しい macOS への追従
 
 - [x] 対応 OS をそろえる。`Package.swift` と `Info.plist` は 15、README は 26。27 に上げると、下の非推奨の警告が見えるようになる
 - [x] `AVAssetWriter` の書き込み API が macOS 27 で非推奨（確認済み）。`inputReceiver(for:)` と `appendImmediately` / `start()`（macOS 26 以降）に移す。失敗を返すようになるので、1 の「失敗に気づけない」もここで直る
-- [ ] ウィンドウを動かすたびに録画ファイルが分かれる（過去 143 回）。`SCStream.updateConfiguration` で `sourceRect` を更新すれば、移動だけなら分割しなくて済む
-- [ ] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する
-- [ ] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
-- [ ] エラーコードの説明が間違っている。コメントと README の `-3817` は「ユーザーが止めた」で、実際にログに出ているのは `-3821`（システムが止めた）。コードで分岐し、ユーザーが止めたときは自動で再開しない
+- [x] ウィンドウを動かすたびに録画ファイルが分かれる（過去 143 回）。`SCStream.updateConfiguration` で `sourceRect` を更新すれば、移動だけなら分割しなくて済む
+- [x] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する。対応: ウィンドウの高さと 16:9 の差が 20〜40pt ならそれをタイトルバーとみなし、それ以外は 32pt
+- [x] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
+- [x] エラーコードの説明が間違っている。コメントと README の `-3817` は「ユーザーが止めた」で、実際にログに出ているのは `-3821`（システムが止めた）。コードで分岐し、ユーザーが止めたときは自動で再開しない
 - [ ] 録画権限のチェック（`ScreenCapturePermission`）: アクセサリアプリなので、`runModal` の前に `NSApp.activate()` が要りそう（推測）。ダイアログの文言を今のシステム設定の名前に合わせる
-- [ ] 録画の画素形式を BGRA から 420v に変えると、エンコード前の変換が減る（未計測）
+- [x] 録画の画素形式を BGRA から 420v に変えると、エンコード前の変換が減る（未計測）
 - 見送り: `SCRecordingOutput` はビットレートとキーフレーム間隔を指定できない。`SCClipBufferingOutput`（macOS 27）はリプレイバッファで、用途が違う
 
 ## 4. 失敗の原因が見えない
 
 - [ ] 自前のエラー型（`RecorderError` / `ConcatenatorError` / `WindowDiscoveryError`）に `.localizedDescription` を使っていて、原因が消える（確認済み: 過去の結合失敗が `ConcatenatorError error 1.` とだけ記録されていた）。`LocalizedError` に準拠させる
 - [ ] TFT 側のログの書式が変わると、何も言わずに録画されなくなる。TFT が動いているのにログが無い、または判定に使う行を一度も読めていないときに警告する
-- [ ] ストリームのエラーが 3 回ログに出る（`Recorder` と `RecorderViewModel` の 2 箇所）
+- [x] ストリームのエラーが 3 回ログに出る（`Recorder` と `RecorderViewModel` の 2 箇所）
 
 ## 5. リファクタ・掃除
 
@@ -68,7 +70,7 @@
   - `TFTMatchLogTests` の `TempLog` が一時ディレクトリを消さない
 - [ ] 小さいもの
   - サブコマンドを打ち間違えると、メニューバーアプリがもう 1 つ起動する（`Entry.swift`）
-  - メニューを開くたびに、メインスレッドで保存先を再帰的に走査している
+  - メニューを開くたびに、メインスレッドで保存先を再帰的に走査している（対応済み: 走査をメインスレッドの外に出した）
   - `DateFormatter` のロケールとカレンダーが固定されておらず、和暦の設定だとフォルダ名が変わる
   - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する
   - `record --seconds` に負数を渡すとクラッシュする

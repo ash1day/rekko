@@ -14,6 +14,7 @@ final class SegmentWriter: @unchecked Sendable {
     static let audioBitrate = 192_000
     static let audioSampleRate = 48_000
     static let audioChannels = 2
+    static let fragmentSeconds = 2.0
 
     let url: URL
     private let writer: AVAssetWriter
@@ -21,7 +22,7 @@ final class SegmentWriter: @unchecked Sendable {
     private let audio: AVAssetWriterInput.SampleBufferReceiver
     private var sessionStarted = false
 
-    init(url: URL, dimensions: LockedDimensions) throws {
+    init(url: URL, dimensions: LockedDimensions, fragmentSeconds: Double = SegmentWriter.fragmentSeconds) throws {
         // AVAssetWriter raises an uncatchable NSException for a non-positive size.
         guard dimensions.width > 0, dimensions.height > 0 else {
             throw RecorderError.writerSetupFailed("non-positive dimensions \(dimensions.width)x\(dimensions.height)")
@@ -33,7 +34,13 @@ final class SegmentWriter: @unchecked Sendable {
             try fm.removeItem(at: url)
         }
 
-        writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        // A movie file is unreadable until finishWriting writes its header.
+        // Fragments put one down every few seconds, so a crash, a force quit or
+        // a power cut loses only the last few seconds instead of the whole match.
+        // QuickTime rather than mp4: with fragments, finishing an mp4 fails
+        // (-16341). Finalizing re-muxes the parts into the .mp4 users get.
+        writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        writer.movieFragmentInterval = CMTime(seconds: fragmentSeconds, preferredTimescale: 600)
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: dimensions.width,
@@ -92,5 +99,12 @@ final class SegmentWriter: @unchecked Sendable {
                 "status=\(writer.status.rawValue) \(writer.error.map { "\($0)" } ?? "no error")"
             )
         }
+    }
+
+    // For a segment that never got going (the stream failed to start): drop
+    // the half-made file instead of leaving an empty part behind.
+    func cancel() {
+        writer.cancelWriting()
+        try? FileManager.default.removeItem(at: url)
     }
 }

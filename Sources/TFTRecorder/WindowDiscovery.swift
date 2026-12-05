@@ -62,11 +62,13 @@ struct WindowDiscovery {
             throw WindowDiscoveryError.noMatchingWindow(query: bundleID)
         }
 
-        guard let display = content.displays.first else {
+        guard let displayIndex = CaptureGeometry.displayIndex(
+            for: largestWindow.frame, among: content.displays.map(\.frame)
+        ) else {
             throw WindowDiscoveryError.noDisplayAvailable
         }
 
-        return CaptureTarget(display: display, application: app, window: largestWindow)
+        return CaptureTarget(display: content.displays[displayIndex], application: app, window: largestWindow)
     }
 
     static func findWindow(matching query: String) async throws -> SCWindow {

@@ -12,10 +12,10 @@ import TFTRecorder
 // finding its inputs or the sidecar can't be discovered.
 
 struct RecordingPathsTests {
-    @Test("partURL inserts .partN before the extension") func partURLInsertsPartNBeforeTheExtension() {
+    @Test("partURL names a QuickTime segment after the recording") func partURLNamesAQuickTimeSegmentAfterTheRecording() {
         let base = URL(fileURLWithPath: "/recordings/2026-04-19_122043_TFT.mp4")
         let p1 = RecordingPaths.partURL(for: base, index: 1)
-        #expect(p1.path == "/recordings/2026-04-19_122043_TFT.part1.mp4")
+        #expect(p1.path == "/recordings/2026-04-19_122043_TFT.part1.mov")
     }
 
     @Test("partURL handles arbitrary index") func partURLHandlesArbitraryIndex() {
@@ -23,7 +23,7 @@ struct RecordingPathsTests {
         // an unbounded counter is the only sensible behaviour.
         let base = URL(fileURLWithPath: "/x/y.mp4")
         let p7 = RecordingPaths.partURL(for: base, index: 7)
-        #expect(p7.path == "/x/y.part7.mp4")
+        #expect(p7.path == "/x/y.part7.mov")
     }
 
     @Test("partURL preserves directory") func partURLPreservesDirectory() {

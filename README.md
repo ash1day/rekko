@@ -18,7 +18,7 @@ Menu bar app that automatically records your Teamfight Tactics matches on macOS.
 - Stops and saves the recording when you leave the match (or the client quits)
 - Captures only the TFT window — other apps, notifications, Dock, and the menu bar are not in the output
 - Records native resolution H.264 + AAC audio to `~/Movies/TFTRecorder/YYYY-MM/`
-- Survives mid-match SCStream aborts by transparently rolling into a new segment and passthrough-concatenating all parts at the end
+- Survives mid-match SCStream aborts by rolling into a new segment and joining the parts at the end; quitting mid-match saves what was recorded
 - Optional capacity-based rotation so recordings don't fill the disk
 
 ## Requirements
@@ -128,9 +128,9 @@ Invoke via the installed app (`/Applications/TFTRecorder.app/Contents/MacOS/TFTR
 
 - **Match detection**: the standalone client is one process that hosts the lobby and the match in the same window, so its lifetime says nothing about matches. Instead the app polls `~/Library/Logs/TFT/TFT.log` every 5 seconds. `Browse Started Browse: "<ip>:<port>/…"` (joining the game server) starts a match; a browse back to a local map (`"/Mode_Bootstrap/Bootstrap?closed"`) ends it. TFT moves the log to `TFT-backup-<time>.log` on every launch, so a new inode means a new log to read from the top. A client quit (`NSWorkspace` terminate) also ends the match. On launch the app reads the log so far, so it picks up a match that is already on.
 - **Capture**: `ScreenCaptureKit` with `SCContentFilter(display: including: [app])` — display capture filtered to the TFT application. Window-only filters stall in the background on macOS Tahoe; display + app filter keeps frames flowing.
-- **Cropping**: `SCStreamConfiguration.sourceRect` is set to the TFT window frame minus a 32 pt top offset to drop the macOS title bar.
-- **Encoding**: `AVAssetWriter` → H.264 High profile 16 Mbps + AAC 48 kHz stereo.
-- **Segment recovery**: if SCStream aborts mid-match (`-3817` "Stream was stopped by the system") and the match is still on, the ViewModel finalizes the current `.partN.mp4`, re-finds the window, and starts recording into `.partN+1.mp4` with locked dimensions. On stop, all parts are passthrough-concatenated into the final `.mp4`.
+- **Cropping**: `SCStreamConfiguration.sourceRect` is the TFT window frame, in the coordinates of the display it is on, minus the title bar (its height is inferred from how far the window is taller than 16:9; 32 pt otherwise). Moving the window updates the stream in place.
+- **Encoding**: `AVAssetWriter` → H.264 High profile 16 Mbps + AAC 48 kHz stereo, written as a fragmented QuickTime segment (`.partN.mov`) so a crash or a power cut loses only the last couple of seconds. When the recording ends the segments are remuxed, without re-encoding, into the final `.mp4`; segments left behind by a crash are saved the same way at the next launch.
+- **Segment recovery**: if the system stops the stream mid-match (`-3821`), the recording continues in the next segment at the same size, and the segments are joined at the end. A stop from the system's screen-sharing control (`-3817`) is honoured until the next match. A resize, or a fullscreen toggle that recreates the window, starts a second recording of the match.
 
 ## Known limitations
 

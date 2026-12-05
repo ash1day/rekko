@@ -5,11 +5,11 @@ import CoreMedia
 import Foundation
 import ScreenCaptureKit
 
-// Passive observers that log system events which have historically caused SCStream to
-// abort with "Stream was stopped by the system" (-3817): display reconfiguration,
-// audio device changes, sleep/wake, Space switches, target-window frame changes.
-// Purpose is correlation — when an abort happens, the nearby log lines tell us what
-// the system just did. No behavioral effect beyond logging.
+// Passive observers that log system events which have historically come
+// right before macOS stopped a capture stream (-3821): display
+// reconfiguration, audio device changes, sleep/wake, Space switches. When a
+// stream dies, the nearby log lines tell what the system just did. Logging
+// only; nothing here changes what is recorded.
 @MainActor
 final class Diagnostics {
     static let shared = Diagnostics()
@@ -17,24 +17,6 @@ final class Diagnostics {
 
     private var workspaceObservers: [NSObjectProtocol] = []
     private var globalStarted = false
-    private var pollTimer: Timer?
-    private var polledWindowID: CGWindowID?
-    private var lastKnownFrame: CGRect?
-    // Suppress repeat fires of `onPolledWindowInvalidated` for the "window gone"
-    // branch. Without this, a destroyed-and-not-recreated window would fire the
-    // callback every poll tick (every 5 s) for the rest of the session. Reset on
-    // each call to `startRecordingProbes` so a new probe target gets one fresh
-    // chance to fire.
-    private var invalidatedFiredForCurrentProbe = false
-
-    // Fires when the polled TFT window's capture state is invalidated — either
-    // its frame moved/resized OR the underlying NSWindow was destroyed and the
-    // windowID disappeared from SCShareableContent. Both happen on a
-    // fullscreen↔windowed toggle in the game: the client recreates the window
-    // with a new windowID, so the old one is "gone" rather than "moved". The
-    // view model wires this to a stop+startAuto cycle that re-discovers the
-    // current window via WindowDiscovery.
-    var onPolledWindowInvalidated: (() -> Void)?
 
     func startGlobalObservers() {
         guard !globalStarted else { return }
@@ -43,59 +25,6 @@ final class Diagnostics {
         registerDisplayCallback()
         registerAudioListener()
         AppLogger.info("diag: global observers installed")
-    }
-
-    // Called once a recording session begins — tracks the TFT window's frame at 5s
-    // cadence so a frame change logged just before a stream abort is visible.
-    func startRecordingProbes(initialFrame: CGRect, windowID: CGWindowID) {
-        polledWindowID = windowID
-        lastKnownFrame = initialFrame
-        invalidatedFiredForCurrentProbe = false
-        AppLogger.info("diag: probes started windowID=\(windowID) frame=\(DiagnosticsFormatter.formatRect(initialFrame))")
-        pollTimer?.invalidate()
-        let t = Timer(timeInterval: 5.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.pollWindow() }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        pollTimer = t
-    }
-
-    func stopRecordingProbes() {
-        pollTimer?.invalidate()
-        pollTimer = nil
-        polledWindowID = nil
-        lastKnownFrame = nil
-    }
-
-    private func pollWindow() async {
-        guard let id = polledWindowID else { return }
-        do {
-            let content = try await SCShareableContent.excludingDesktopWindows(
-                false, onScreenWindowsOnly: false
-            )
-            guard let w = content.windows.first(where: { $0.windowID == id }) else {
-                AppLogger.info("diag: poll — window \(id) no longer in shareable content")
-                fireInvalidatedOnce()
-                return
-            }
-            if let last = lastKnownFrame, w.frame != last {
-                AppLogger.info("diag: window frame changed \(DiagnosticsFormatter.formatRect(last)) -> \(DiagnosticsFormatter.formatRect(w.frame))")
-                lastKnownFrame = w.frame
-                fireInvalidatedOnce()
-            }
-        } catch {
-            AppLogger.info("diag: poll failed: \(error.localizedDescription)")
-        }
-    }
-
-    // Fire-once gate per probe target. The view model's resize handler calls
-    // stopRecordingProbes() (clearing polledWindowID and the timer) before
-    // starting a new session; the new startRecordingProbes() call resets the
-    // gate so the next session has its own fresh chance to fire.
-    private func fireInvalidatedOnce() {
-        guard !invalidatedFiredForCurrentProbe else { return }
-        invalidatedFiredForCurrentProbe = true
-        onPolledWindowInvalidated?()
     }
 
     private func registerWorkspaceObservers() {
@@ -155,20 +84,11 @@ final class Diagnostics {
         }
     }
 
-    static func snapshot(
-        error: Error,
-        lastVideoPTS: CMTime? = nil,
-        expectedFrame: CGRect? = nil
-    ) -> String {
-        DiagnosticsFormatter.snapshot(
-            error: error,
-            lastVideoPTS: lastVideoPTS,
-            expectedFrame: expectedFrame,
-            displays: displayList()
-        )
+    nonisolated static func snapshot(error: Error, lastVideoPTS: CMTime? = nil) -> String {
+        DiagnosticsFormatter.snapshot(error: error, lastVideoPTS: lastVideoPTS, displays: displayList())
     }
 
-    private static func displayList() -> String {
+    private nonisolated static func displayList() -> String {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
         guard CGGetActiveDisplayList(UInt32(ids.count), &ids, &count) == .success else {

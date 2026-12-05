@@ -10,19 +10,16 @@ import Foundation
 // Keep logic here side-effect free (no FileManager, no AppLogger) so
 // callers can reason about it as plain string/URL math.
 public enum RecordingPaths {
-    // Part-file URL derived from a base recording URL and a 1-based
-    // segment index. SCStream occasionally dies mid-match with error
-    // -3817; the view model finalises the current segment and restarts
-    // into part(N+1). Final stop passthrough-concats every part back
-    // into the base URL.
+    // Segment file of a recording: `<stem>.partN.mov`, 1-based. Segments are
+    // QuickTime movies written in fragments (see SegmentWriter); finalizing
+    // re-muxes them into the recording's .mp4.
     //
     // Example: base = /a/b/2026-04-19_122043_TFT.mp4, index = 2
-    //       -> /a/b/2026-04-19_122043_TFT.part2.mp4
+    //       -> /a/b/2026-04-19_122043_TFT.part2.mov
     public static func partURL(for base: URL, index: Int) -> URL {
         let dir = base.deletingLastPathComponent()
         let stem = base.deletingPathExtension().lastPathComponent
-        let ext = base.pathExtension
-        return dir.appendingPathComponent("\(stem).part\(index).\(ext)")
+        return dir.appendingPathComponent("\(stem).part\(index).mov")
     }
 
     // Sidecar path for a recording — `<stem>.rounds.json` next to the

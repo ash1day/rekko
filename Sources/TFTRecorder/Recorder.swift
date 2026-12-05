@@ -4,60 +4,64 @@ import Foundation
 import ScreenCaptureKit
 import os
 
-enum RecorderError: Error, CustomStringConvertible {
+enum RecorderError: Error, LocalizedError {
     case writerSetupFailed(String)
     case writerFinishFailed(String)
-    case streamAborted(String)
+    case windowLeftDisplay
 
-    var description: String {
+    var errorDescription: String? {
         switch self {
-        case .writerSetupFailed(let msg): return "AVAssetWriter setup failed: \(msg)"
-        case .writerFinishFailed(let msg): return "AVAssetWriter finish failed: \(msg)"
-        case .streamAborted(let msg): return "SCStream aborted: \(msg)"
+        case .writerSetupFailed(let detail): return "could not set up the video writer: \(detail)"
+        case .writerFinishFailed(let detail): return "could not finish the video file: \(detail)"
+        case .windowLeftDisplay: return "the TFT window moved to another display"
         }
     }
 }
 
 // Output pixel dimensions (even, positive). Shared across segments of the same
-// recording session so Concatenator's passthrough export can join them without
-// a codec-mismatch error.
-struct LockedDimensions: Equatable, Sendable {
+// recording session so the parts can be joined without re-encoding.
+struct LockedDimensions: Equatable, Sendable, CustomStringConvertible {
     let width: Int
     let height: Int
+
+    var description: String { "\(width)x\(height)" }
 }
 
+// Captures the TFT window into one segment file: an SCStream feeding a
+// SegmentWriter. Reports what goes wrong through `onEvent`.
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
-    // Empirically measured on macOS Tahoe — 28pt left a sliver, 32pt is clean.
-    // The standalone TFT client's window is 1920×1112 pt for a 1920×1080 game,
-    // so the same 32 pt applies. Re-measure if the window chrome changes.
-    private static let titleBarHeightPoints: CGFloat = 32
-
     private static let targetFrameRate: Int32 = 60
+    // A match never goes this long without a new frame; a stream that does
+    // has died without telling us.
+    private static let stallSeconds: UInt64 = 20
 
     private let outputURL: URL
     private let target: CaptureTarget
     private let lockedDimensions: LockedDimensions?
 
-    // Callback fired when SCStream posts didStopWithError. The view model wires this to
-    // surface the failure to the user and drive cleanup; without it, stream aborts are invisible.
-    var onStreamError: (@Sendable (Error) -> Void)?
+    // Set before start(). Called from the capture queue.
+    var onEvent: (@Sendable (SegmentEvent) -> Void)?
 
-    // Populated once start() succeeds so callers can lock subsequent segments to the
-    // same output dimensions. Needed for passthrough concat across session parts.
     private(set) var capturedDimensions: LockedDimensions?
+    var displayID: CGDirectDisplayID { target.display.displayID }
 
-    // Monotonically updated to the most recent video sample PTS. Read at stream-failure
-    // time to tell how close to live the stream was when the system killed it.
+    // The latest video sample's time, for the log when the stream dies.
     private let ptsState = OSAllocatedUnfairLock<CMTime>(initialState: .invalid)
     var lastVideoPTS: CMTime { ptsState.withLock { $0 } }
 
     private var stream: SCStream?
+    private var configuration: SCStreamConfiguration?
     private var writer: SegmentWriter?
-    private let stopped = OSAllocatedUnfairLock(initialState: false)
+    private let stopTask = OSAllocatedUnfairLock<Task<Void, Error>?>(initialState: nil)
 
     // Video and audio arrive on this one queue, so the first video frame opens
-    // the writer's session before any audio sample can be appended.
+    // the writer's session before any audio sample can be appended. The state
+    // below is only touched on it.
     private let sampleQueue = DispatchQueue(label: "tft.recorder.samples")
+    private var writerFailed = false
+    private var lastFrameUptime = DispatchTime.now().uptimeNanoseconds
+    private var stallReported = false
+    private var watchdog: DispatchSourceTimer?
 
     init(target: CaptureTarget, outputURL: URL, lockedDimensions: LockedDimensions? = nil) {
         self.target = target
@@ -67,145 +71,147 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
 
     func start() async throws {
         let display = target.display
+        let sourceRect = CaptureGeometry.sourceRect(window: target.window.frame, display: display.frame)
 
-        // Crop to the TFT window's content area, excluding the macOS title bar.
-        // SCWindow.frame is the whole window frame in points (top-left origin); shifting
-        // the origin down by the title bar height and shrinking the height by the same
-        // removes the title bar from the capture.
-        var sourceRect = target.window.frame
-        sourceRect.origin.y += Self.titleBarHeightPoints
-        sourceRect.size.height = max(2, sourceRect.size.height - Self.titleBarHeightPoints)
+        // Display capture filtered to TFT's windows. A window-only filter stalls
+        // when the window is in a fullscreen Space. Audio follows the same
+        // filter: only TFT's sound, no Discord, music or system alerts.
+        let filter = SCContentFilter(display: display, including: [target.application], exceptingWindows: [])
 
-        let dims: LockedDimensions
-        if let locked = lockedDimensions {
-            // Restart path: force the same output dimensions as the first segment so the
-            // session's parts can later be passthrough-concatenated. SCStream will scale
-            // the (possibly differently-sized) source into these pixels.
-            dims = locked
-        } else {
-            // Compute output pixel size at the display's actual backing scale so we record at
-            // native resolution. Hardcoding ×2 makes the result blurry on non-2x displays or
-            // wastes pixels on higher-density ones.
-            let scaleFactor = backingScaleFactor(for: display)
-            var width = Int((sourceRect.width * scaleFactor).rounded())
-            var height = Int((sourceRect.height * scaleFactor).rounded())
-            width &= ~1
-            height &= ~1
-            dims = LockedDimensions(width: width, height: height)
-        }
-
-        let width = dims.width
-        let height = dims.height
-        writer = try SegmentWriter(url: outputURL, dimensions: dims)
-        self.capturedDimensions = dims
-
-        // Display capture filtered to only show TFT's windows.
-        // Window-only capture (SCContentFilter(desktopIndependentWindow:)) stalls when the
-        // window lives in a fullscreen Space — frames stop after a fraction of a second.
-        // Display+app filter keeps frames flowing regardless of Space.
-        //
-        // Audio scope follows the same filter: capturesAudio=true picks up only the
-        // filter's included applications, so the recording carries TFT's sound
-        // and nothing else — no Discord, no Spotify, no system alerts. If a mic or
-        // system-wide audio is ever needed, add an AVCaptureDevice input separately
-        // rather than widening this filter (which would also start recording the
-        // other apps' windows).
-        let filter = SCContentFilter(
-            display: display,
-            including: [target.application],
-            exceptingWindows: []
-        )
+        // A continued segment keeps the first one's size so the parts can be
+        // joined; SCStream scales the window into it.
+        let dims = lockedDimensions
+            ?? CaptureGeometry.outputSize(sourceRect: sourceRect, scale: CGFloat(filter.pointPixelScale))
+        let writer = try SegmentWriter(url: outputURL, dimensions: dims)
 
         let config = SCStreamConfiguration()
         config.sourceRect = sourceRect
-        config.width = width
-        config.height = height
+        config.width = dims.width
+        config.height = dims.height
         config.minimumFrameInterval = CMTime(value: 1, timescale: Self.targetFrameRate)
-        config.pixelFormat = kCVPixelFormatType_32BGRA
+        // The H.264 encoder's native input, so frames need no conversion first.
+        config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         config.showsCursor = false
         config.capturesAudio = true
         config.sampleRate = SegmentWriter.audioSampleRate
         config.channelCount = SegmentWriter.audioChannels
         config.queueDepth = 6
 
-        let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: sampleQueue)
-        try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: sampleQueue)
-        self.stream = stream
-
-        try await stream.startCapture()
+        do {
+            let stream = SCStream(filter: filter, configuration: config, delegate: self)
+            try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: sampleQueue)
+            try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: sampleQueue)
+            self.writer = writer
+            try await stream.startCapture()
+            self.stream = stream
+        } catch {
+            writer.cancel()
+            throw error
+        }
+        configuration = config
+        capturedDimensions = dims
+        startWatchdog()
     }
 
-    func stop() async throws {
-        let alreadyStopped = stopped.withLock { s -> Bool in
-            defer { s = true }
-            return s
-        }
-        if alreadyStopped { return }
+    // Follows the window to `windowFrame` on the same display without
+    // restarting the stream.
+    func move(to windowFrame: CGRect) async throws {
+        guard let stream, let configuration else { return }
+        configuration.sourceRect = CaptureGeometry.sourceRect(window: windowFrame, display: target.display.frame)
+        try await stream.updateConfiguration(configuration)
+    }
 
+    // Safe to call more than once: later calls wait for the first to finish.
+    func stop() async throws {
+        let task = stopTask.withLock { task -> Task<Void, Error> in
+            if let task { return task }
+            let new = Task { try await self.performStop() }
+            task = new
+            return new
+        }
+        try await task.value
+    }
+
+    private func performStop() async throws {
         if let stream {
             do {
                 try await stream.stopCapture()
             } catch {
-                // Expected when the stream already aborted itself (didStopWithError path).
-                // Keep going so we still finalize the writer with whatever we have.
-                AppLogger.info("stopCapture threw (likely already stopped): \(error.localizedDescription)")
+                // Expected when the stream already died on its own.
+                AppLogger.info("stopCapture: \(error.localizedDescription)")
             }
         }
-
         // Let samples already queued land before the inputs are finished.
-        sampleQueue.sync {}
+        sampleQueue.sync {
+            watchdog?.cancel()
+            watchdog = nil
+        }
         try await writer?.finish()
     }
 
-    private func backingScaleFactor(for display: SCDisplay) -> CGFloat {
-        let displayID = display.displayID
-        let screen = NSScreen.screens.first { screen in
-            (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) == displayID
+    private func startWatchdog() {
+        let timer = DispatchSource.makeTimerSource(queue: sampleQueue)
+        timer.schedule(deadline: .now() + 5, repeating: 5)
+        timer.setEventHandler { [weak self] in self?.checkForStall() }
+        sampleQueue.sync {
+            lastFrameUptime = DispatchTime.now().uptimeNanoseconds
+            watchdog = timer
         }
-        return screen?.backingScaleFactor ?? 2.0
+        timer.resume()
+    }
+
+    private func checkForStall() {
+        let silent = (DispatchTime.now().uptimeNanoseconds - lastFrameUptime) / 1_000_000_000
+        guard silent >= Self.stallSeconds, !stallReported else { return }
+        stallReported = true
+        AppLogger.error("no frame for \(silent)s from \(outputURL.lastPathComponent)")
+        onEvent?(.stalled)
     }
 
     // MARK: - SCStreamOutput
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard CMSampleBufferDataIsReady(sampleBuffer) else { return }
-
         switch type {
-        case .screen:
-            handleVideo(sampleBuffer)
-        case .audio:
-            handleAudio(sampleBuffer)
-        default:
-            break
+        case .screen: handleVideo(sampleBuffer)
+        case .audio: append { try $0.appendAudio(sampleBuffer) }
+        default: break
         }
     }
 
     private func handleVideo(_ sampleBuffer: CMSampleBuffer) {
-        // Check the SCFrameStatus attachment — only .complete frames have usable pixel data.
+        lastFrameUptime = DispatchTime.now().uptimeNanoseconds
+        stallReported = false
+        // Only .complete frames carry an image; .idle ones just say nothing changed.
         guard
             let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
-            let info = attachments.first,
-            let rawStatus = info[.status] as? Int,
-            let status = SCFrameStatus(rawValue: rawStatus),
-            status == .complete
-        else {
-            return
-        }
+            let rawStatus = attachments.first?[.status] as? Int,
+            SCFrameStatus(rawValue: rawStatus) == .complete
+        else { return }
 
         let pts = sampleBuffer.presentationTimeStamp
         ptsState.withLock { $0 = pts }
-        _ = try? writer?.appendVideo(sampleBuffer)
+        append { try $0.appendVideo(sampleBuffer) }
     }
 
-    private func handleAudio(_ sampleBuffer: CMSampleBuffer) {
-        _ = try? writer?.appendAudio(sampleBuffer)
+    // A false return (encoder busy, sample dropped) is normal for a live
+    // source; a throw means the file is broken from here on.
+    private func append(_ body: (SegmentWriter) throws -> Bool) {
+        guard let writer, !writerFailed else { return }
+        do {
+            _ = try body(writer)
+        } catch {
+            writerFailed = true
+            AppLogger.error("writing \(outputURL.lastPathComponent) failed: \(error)")
+            onEvent?(.writerFailed("\(error)"))
+        }
     }
 
     // MARK: - SCStreamDelegate
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        AppLogger.error("stream stopped with error: \(error.localizedDescription)")
-        onStreamError?(error)
+        let snapshot = Diagnostics.snapshot(error: error, lastVideoPTS: lastVideoPTS)
+        AppLogger.error("stream for \(outputURL.lastPathComponent) stopped:\n\(snapshot)")
+        onEvent?(StreamStop.event(for: error))
     }
 }

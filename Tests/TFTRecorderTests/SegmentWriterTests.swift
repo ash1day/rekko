@@ -30,4 +30,35 @@ struct SegmentWriterTests {
 
         #expect(appended == false)
     }
+
+    @Test("a segment cut off before it finished still plays up to its last fragment")
+    func unfinishedSegmentStillPlays() async throws {
+        let dir = try TempDir()
+        let url = dir.url.appendingPathComponent("clip.mov")
+        let writer = try SegmentWriter(
+            url: url, dimensions: LockedDimensions(width: 320, height: 180), fragmentSeconds: 0.5
+        )
+        // The writer lands a fragment on disk a couple of seconds of media
+        // after it begins; four seconds gets several down.
+        try await SyntheticMedia.feed(writer, seconds: 4)
+
+        // What a crash leaves behind: the file as it is mid-write.
+        let snapshot = dir.url.appendingPathComponent("snapshot.mov")
+        try FileManager.default.copyItem(at: url, to: snapshot)
+
+        #expect(await SessionFinalizer.isPlayable(snapshot))
+        try await writer.finish()
+    }
+
+    @Test("a cancelled segment leaves no file behind")
+    func cancelRemovesTheFile() async throws {
+        let dir = try TempDir()
+        let url = dir.url.appendingPathComponent("clip.mov")
+        let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: 320, height: 180))
+        try await SyntheticMedia.feed(writer, seconds: 1)
+
+        writer.cancel()
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
 }

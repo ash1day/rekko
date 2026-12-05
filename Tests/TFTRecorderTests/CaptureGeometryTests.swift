@@ -1,0 +1,45 @@
+import CoreGraphics
+import Testing
+@testable import TFTRecorder
+
+struct CaptureGeometryTests {
+    @Test("the title bar is what sits above a 16:9 game area", arguments: [
+        CGSize(width: 1920, height: 1112),
+        CGSize(width: 1280, height: 752),
+    ])
+    func titleBarAboveA16By9GameArea(window: CGSize) {
+        #expect(CaptureGeometry.titleBarHeight(windowSize: window) == 32)
+    }
+
+    @Test("a game area that is not 16:9 falls back to the usual title bar")
+    func fallsBackForOtherAspectRatios() {
+        // 1680×1050 (16:10) under a 32 pt title bar.
+        #expect(CaptureGeometry.titleBarHeight(windowSize: CGSize(width: 1680, height: 1082)) == CaptureGeometry.defaultTitleBarHeight)
+    }
+
+    @Test("the captured area is the game area in the coordinates of its display")
+    func sourceRectOnASecondDisplay() {
+        let display = CGRect(x: 2560, y: 0, width: 2560, height: 1440)
+        let window = CGRect(x: 2660, y: 50, width: 1920, height: 1112)
+
+        let rect = CaptureGeometry.sourceRect(window: window, display: display)
+
+        #expect(rect == CGRect(x: 100, y: 82, width: 1920, height: 1080))
+    }
+
+    @Test("the display a window is on is the one holding most of it")
+    func displayHoldingMostOfTheWindow() {
+        let main = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+        let side = CGRect(x: 2560, y: 0, width: 1920, height: 1080)
+        let window = CGRect(x: 2000, y: 100, width: 1920, height: 1112)
+
+        #expect(CaptureGeometry.displayIndex(for: window, among: [main, side]) == 1)
+    }
+
+    @Test("the output is the game area at the display's pixel scale, in even pixels")
+    func outputSizeInEvenPixels() {
+        let size = CaptureGeometry.outputSize(sourceRect: CGRect(x: 0, y: 0, width: 1001, height: 563), scale: 1.5)
+
+        #expect(size == LockedDimensions(width: 1502, height: 844))
+    }
+}

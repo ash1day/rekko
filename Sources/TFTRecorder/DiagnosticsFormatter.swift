@@ -27,7 +27,6 @@ public enum DiagnosticsFormatter {
     public static func snapshot(
         error: Error,
         lastVideoPTS: CMTime? = nil,
-        expectedFrame: CGRect? = nil,
         displays: String
     ) -> String {
         let ns = error as NSError
@@ -39,9 +38,6 @@ public enum DiagnosticsFormatter {
         }
         if let pts = lastVideoPTS, pts.isValid, pts.isNumeric {
             lines.append(String(format: "  lastVideoPTS=%.3fs", pts.seconds))
-        }
-        if let f = expectedFrame {
-            lines.append("  expectedFrame=\(formatRect(f))")
         }
         lines.append("  displays: \(displays)")
         return lines.joined(separator: "\n")

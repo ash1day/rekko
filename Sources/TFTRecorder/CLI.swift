@@ -8,16 +8,14 @@ import ScreenCaptureKit
 // every subcommand, which is unfriendly to testing and short-circuits
 // cleanup paths (Swift doesn't run deinits across exit()).
 public enum CLIError: Error, CustomStringConvertible {
-    // Invalid / missing arguments. Message is rendered verbatim.
-    case usage(String)
-    // I/O or decode failure (cannot read file, bad format, etc).
-    case io(String)
+    // The recording ran but could not be saved. Message is rendered verbatim.
+    case recordingFailed(String)
     // Unknown subcommand. The top-level handler prints usage after.
     case unknownSubcommand
 
     public var description: String {
         switch self {
-        case .usage(let msg), .io(let msg): return msg
+        case .recordingFailed(let msg): return msg
         case .unknownSubcommand: return "unknown subcommand"
         }
     }
@@ -195,11 +193,11 @@ public enum CLI {
             guard let app = window.owningApplication else {
                 throw WindowDiscoveryError.noMatchingApplication(query: q)
             }
-            let content = try await WindowDiscovery.shareableContent()
-            guard let display = content.displays.first else {
+            let displays = try await WindowDiscovery.shareableContent().displays
+            guard let index = CaptureGeometry.displayIndex(for: window.frame, among: displays.map(\.frame)) else {
                 throw WindowDiscoveryError.noDisplayAvailable
             }
-            target = CaptureTarget(display: display, application: app, window: window)
+            target = CaptureTarget(display: displays[index], application: app, window: window)
         } else {
             target = try await WindowDiscovery.findTFTTarget()
         }
@@ -208,13 +206,18 @@ public enum CLI {
         AppLogger.consoleInfo("output:    \(parsed.output.path)")
         AppLogger.consoleInfo("duration:  \(parsed.seconds)s")
 
-        let recorder = Recorder(target: target, outputURL: parsed.output)
+        // Same path as the app: a fragmented segment, then remuxed into the mp4.
+        let part = RecordingPaths.partURL(for: parsed.output, index: 1)
+        let recorder = Recorder(target: target, outputURL: part)
         try await recorder.start()
 
         try await Task.sleep(nanoseconds: UInt64(parsed.seconds * 1_000_000_000))
 
         try await recorder.stop()
-        AppLogger.consoleInfo("done.")
+        switch await SessionFinalizer.finalize(FinishedSession(originalURL: parsed.output, parts: [part])) {
+        case .saved: AppLogger.consoleInfo("done.")
+        case .failed(let message): throw CLIError.recordingFailed(message)
+        }
     }
 }
 
@@ -234,6 +237,10 @@ public func recordingsRoot() -> URL {
        !custom.isEmpty {
         return URL(fileURLWithPath: custom)
     }
+    return defaultRecordingsRoot()
+}
+
+public func defaultRecordingsRoot() -> URL {
     let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
         ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Movies")
     return movies.appendingPathComponent("TFTRecorder")

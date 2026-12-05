@@ -83,11 +83,4 @@ struct DiagnosticsFormatterTests {
         let s = DiagnosticsFormatter.snapshot(error: err, lastVideoPTS: .invalid, displays: "")
         #expect(!s.contains("lastVideoPTS"), "expected no lastVideoPTS line for invalid CMTime")
     }
-
-    @Test("snapshot includes expectedFrame in formatRect form when supplied") func snapshotIncludesExpectedFrameInFormatRectFormWhenSupplied() {
-        let err = NSError(domain: "D", code: 0, userInfo: [:])
-        let frame = CGRect(x: 10, y: 20, width: 1280, height: 720)
-        let s = DiagnosticsFormatter.snapshot(error: err, expectedFrame: frame, displays: "")
-        #expect(s.range(of: #"expectedFrame=\(10,20 1280x720\)"#, options: .regularExpression) != nil)
-    }
 }
