@@ -17,6 +17,7 @@ final class RecorderViewModel: ObservableObject {
     private static let tickInterval: Duration = .seconds(1)
 
     @Published private(set) var status = RecorderStatus()
+    @Published private(set) var logProblem: TFTLogProblem?
     @Published private(set) var recentRecordings: [URL] = []
     @Published var autoRecord: Bool {
         didSet {
@@ -53,6 +54,7 @@ final class RecorderViewModel: ObservableObject {
     private let launchedAt = Date()
 
     var isRecording: Bool { status.isRecording }
+    var hasProblem: Bool { status.lastError != nil || logProblem != nil }
 
     init() {
         coordinator = RecordingCoordinator(backend: backend, recordingsRoot: Self.usableRecordingsRoot)
@@ -92,12 +94,24 @@ final class RecorderViewModel: ObservableObject {
             if inMatch { self?.coordinator.send(.matchBegan) }
             while self != nil {
                 try? await Task.sleep(for: Self.logPollInterval)
-                for edge in await watcher.poll().edges {
+                let poll = await watcher.poll()
+                for edge in poll.edges {
                     AppLogger.info("match \(edge)")
                     self?.coordinator.send(edge == .began ? .matchBegan : .matchEnded)
                 }
+                self?.setLogProblem(TFTLogHealth.problem(
+                    clientRunningFor: TFTClient.runningFor(), foundLog: poll.foundLog, sawBrowse: poll.sawBrowse
+                ))
             }
         }
+    }
+
+    private func setLogProblem(_ problem: TFTLogProblem?) {
+        guard problem != logProblem else { return }
+        logProblem = problem
+        guard let problem else { return }
+        AppLogger.error("TFT.log problem: \(problem)")
+        Notifier.postFailure(title: "TFT Recorder", body: problem.message)
     }
 
     private func tick() {
@@ -250,6 +264,17 @@ final class RecorderViewModel: ObservableObject {
     }
 }
 
+extension TFTLogProblem {
+    var message: String {
+        switch self {
+        case .missing:
+            return "TFT is running but its log (~/Library/Logs/TFT/TFT.log) is missing, so matches cannot be noticed."
+        case .unrecognized:
+            return "TFT's log no longer reads as expected (a TFT update?), so matches cannot be noticed. Record by hand from the menu for now."
+        }
+    }
+}
+
 extension RecorderProblem {
     var message: String {
         switch self {
@@ -326,7 +351,7 @@ private struct MenuBarIcon: View {
     var body: some View {
         // A problem stays visible even when notifications are turned off.
         let symbol = viewModel.isRecording ? "record.circle.fill"
-            : viewModel.status.lastError != nil ? "exclamationmark.triangle" : "video"
+            : viewModel.hasProblem ? "exclamationmark.triangle" : "video"
         Image(systemName: symbol)
             .symbolRenderingMode(.hierarchical)
     }
@@ -396,9 +421,10 @@ struct MenuContent: View {
             .disabled(!viewModel.autoRotationEnabled)
         }
 
-        if let problem = viewModel.status.lastError {
+        if viewModel.hasProblem {
             Divider()
-            Text(problem.message)
+            if let problem = viewModel.logProblem { Text(problem.message) }
+            if let problem = viewModel.status.lastError { Text(problem.message) }
         }
 
         Divider()

@@ -131,6 +131,45 @@ struct TFTLogReaderTests {
         try log.write(Line.logOpened, Line.inGame, Line.inGame, Line.inGame)
         #expect(reader.poll() == [.ended])
     }
+
+    @Test("TFTLogReader tells whether the log has a browse line, the only line it understands")
+    func tftLogReaderTellsWhetherTheLogHasABrowseLine() throws {
+        // TFT browses to a local map within seconds of launch. A log that
+        // never shows one has changed format, and no match would be noticed.
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.inGame)
+        var reader = TFTLogReader(url: log.url)
+        _ = reader.poll()
+        #expect(!reader.sawBrowse)
+
+        try log.append(Line.toFrontend)
+        _ = reader.poll()
+        #expect(reader.sawBrowse)
+    }
+
+    @Test("TFTLogReader tells whether the log is there") func tftLogReaderTellsWhetherTheLogIsThere() throws {
+        let log = try TempLog()
+        var reader = TFTLogReader(url: log.url)
+        _ = reader.poll()
+        #expect(!reader.foundLog)
+
+        try log.write(Line.logOpened)
+        _ = reader.poll()
+        #expect(reader.foundLog)
+    }
+
+    @Test("TFTLogReader judges each new log on its own") func tftLogReaderJudgesEachNewLogOnItsOwn() throws {
+        // An update that changes the format arrives with a relaunch, and so
+        // with a new log.
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.toFrontend)
+        var reader = TFTLogReader(url: log.url)
+        _ = reader.poll()
+        try log.rotate()
+        try log.write(Line.logOpened, Line.inGame)
+        _ = reader.poll()
+        #expect(!reader.sawBrowse)
+    }
 }
 
 // A TFT.log in its own temporary folder, removed with the folder (backups

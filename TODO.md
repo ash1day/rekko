@@ -52,7 +52,7 @@
 ## 4. 失敗の原因が見えない
 
 - [x] 自前のエラー型（`RecorderError` / `ConcatenatorError` / `WindowDiscoveryError`）に `.localizedDescription` を使っていて、原因が消える（確認済み: 過去の結合失敗が `ConcatenatorError error 1.` とだけ記録されていた）。`LocalizedError` に準拠させる
-- [ ] TFT 側のログの書式が変わると、何も言わずに録画されなくなる。TFT が動いているのにログが無い、または判定に使う行を一度も読めていないときに警告する
+- [x] TFT 側のログの書式が変わると、何も言わずに録画されなくなる。TFT が動いているのにログが無い、または判定に使う行を一度も読めていないときに警告する。対応: TFT が起動して 2 分たってもログが無い、または browse の行が 1 つも無ければ、アイコンとメニューと通知で知らせる
 - [x] ストリームのエラーが 3 回ログに出る（`Recorder` と `RecorderViewModel` の 2 箇所）
 
 ## 5. リファクタ・掃除

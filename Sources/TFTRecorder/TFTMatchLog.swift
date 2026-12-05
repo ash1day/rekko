@@ -119,6 +119,10 @@ public struct TFTLogReader: Sendable {
     private var tracker = MatchTracker()
 
     public var inMatch: Bool { tracker.inMatch }
+    // Whether the log has shown a browse line, the only kind this reads.
+    public private(set) var sawBrowse = false
+    // Whether the last poll found the log; TFT creates it on launch.
+    public private(set) var foundLog = false
 
     public init(url: URL = TFTLogReader.defaultURL) {
         self.url = url
@@ -126,8 +130,12 @@ public struct TFTLogReader: Sendable {
 
     // A missing or unreadable log reports nothing; TFT creates it on launch.
     public mutating func poll() -> [MatchTransition] {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return [] }
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            foundLog = false
+            return []
+        }
         defer { try? handle.close() }
+        foundLog = true
 
         // fstat the handle rather than stat the path: if TFT rotates the log
         // between the two, the inode and the bytes would come from different files.
@@ -145,12 +153,41 @@ public struct TFTLogReader: Sendable {
         case .reopen:
             from = 0
             buffer = LogLineBuffer()
+            sawBrowse = false
         }
 
         guard (try? handle.seek(toOffset: from)) != nil,
               let data = try? handle.readToEnd()
         else { return [] }
         cursor = LogTail.Cursor(inode: inode, offset: from + UInt64(data.count))
-        return buffer.append(data).compactMap { tracker.feed($0) }
+        let lines = buffer.append(data)
+        if !sawBrowse {
+            sawBrowse = lines.contains { [.remoteBrowse, .localBrowse].contains(TFTLogSignal.parse($0)) }
+        }
+        return lines.compactMap { tracker.feed($0) }
+    }
+}
+
+public enum TFTLogProblem: Equatable, Sendable {
+    // TFT is running but its log is not where it should be.
+    case missing
+    // The log has no browse line: its format has changed, and no match will
+    // be noticed until the reader is updated.
+    case unrecognized
+}
+
+// Matches are noticed only through TFT.log, so a log that is missing or no
+// longer reads as expected must be reported rather than leave recording off
+// without a word.
+public enum TFTLogHealth {
+    // TFT creates its log and browses to a local map within seconds of
+    // launch; this leaves room for a slow start.
+    public static let grace: TimeInterval = 120
+
+    // `clientRunningFor` is nil when the client is not running.
+
+    public static func problem(clientRunningFor: TimeInterval?, foundLog: Bool, sawBrowse: Bool) -> TFTLogProblem? {
+        guard let running = clientRunningFor, running >= grace, !sawBrowse else { return nil }
+        return foundLog ? .unrecognized : .missing
     }
 }

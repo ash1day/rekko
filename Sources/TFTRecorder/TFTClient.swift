@@ -10,6 +10,13 @@ enum TFTClient {
     static func isRunning() -> Bool {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleID }
     }
+
+    // How long the client has been running, or nil when it is not.
+    static func runningFor() -> TimeInterval? {
+        let client = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == bundleID }
+        guard let client else { return nil }
+        return client.launchDate.map { Date().timeIntervalSince($0) } ?? TFTLogHealth.grace
+    }
 }
 
 // Quitting or crashing out of a match writes no ?closed browse to the log,
@@ -46,8 +53,8 @@ actor TFTMatchWatcher {
             ?? TFTLogReader.defaultURL
     )
 
-    func poll() -> (edges: [MatchTransition], inMatch: Bool) {
+    func poll() -> (edges: [MatchTransition], inMatch: Bool, foundLog: Bool, sawBrowse: Bool) {
         let edges = reader.poll()
-        return (edges, reader.inMatch)
+        return (edges, reader.inMatch, reader.foundLog, reader.sawBrowse)
     }
 }
