@@ -18,6 +18,21 @@ struct SegmentWriterTests {
         #expect(try await asset.loadTracks(withMediaType: .audio).count == 1)
     }
 
+    @Test("SegmentWriter keeps the frames of a live 1080p 60 fps source")
+    func keepsTheFramesOfALiveSource() async throws {
+        // A live source cannot wait for the encoder: a frame it is not ready
+        // for is gone, and the video freezes until the next one lands.
+        let dir = try TempDir()
+        let url = dir.url.appendingPathComponent("clip.mov")
+        let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: 1920, height: 1080))
+
+        let sent = try await SyntheticMedia.feedLive(writer, seconds: 2, width: 1920, height: 1080, fps: 60)
+        try await writer.finish()
+
+        let kept = try await SyntheticMedia.videoSampleCount(in: url)
+        #expect(kept >= sent * 95 / 100, "kept \(kept) of \(sent) frames")
+    }
+
     @Test("SegmentWriter drops audio that arrives before the first video frame")
     func dropsAudioBeforeTheFirstVideoFrame() async throws {
         let dir = try TempDir()

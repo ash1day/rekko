@@ -60,6 +60,12 @@ final class SegmentWriter: @unchecked Sendable {
             AVNumberOfChannelsKey: Self.audioChannels,
             AVEncoderBitRateKey: Self.audioBitrate,
         ])
+        // Without this, the encoder is "not ready" for most frames of a live
+        // source and appendImmediately drops them: 35 of 120 frames at 1080p60.
+        // The macOS 27 SDK deprecates it in favour of appendImmediately, which
+        // does not do the same; revisit when the minimum system is 27.
+        videoInput.expectsMediaDataInRealTime = true
+        audioInput.expectsMediaDataInRealTime = true
         guard writer.canAdd(videoInput), writer.canAdd(audioInput) else {
             throw RecorderError.writerSetupFailed("the writer refused an input")
         }

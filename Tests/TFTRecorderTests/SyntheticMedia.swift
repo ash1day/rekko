@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreMedia
 import CoreVideo
 import Foundation
@@ -99,6 +100,42 @@ enum SyntheticMedia {
             // like a live source so every frame lands.
             try await Task.sleep(for: pace)
         }
+    }
+
+    // Appends frames on a live source's clock, `fps` a second, with audio
+    // interleaved, and returns how many frames were sent.
+    static func feedLive(
+        _ writer: SegmentWriter, seconds: Int, width: Int, height: Int, fps: Int32
+    ) async throws -> Int {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let frames = seconds * Int(fps)
+        var chunk = 0
+        for frame in 0..<frames {
+            let time = CMTime(value: CMTimeValue(frame), timescale: fps)
+            try await clock.sleep(until: start + .seconds(time.seconds))
+            _ = try writer.appendVideo(videoFrame(width: width, height: height, at: time))
+            while Double(chunk * audioChunkFrames) / Double(sampleRate) <= time.seconds {
+                let audioTime = CMTime(value: CMTimeValue(chunk * audioChunkFrames), timescale: CMTimeScale(sampleRate))
+                _ = try writer.appendAudio(audioChunk(at: audioTime))
+                chunk += 1
+            }
+        }
+        return frames
+    }
+
+    static func videoSampleCount(in url: URL) async throws -> Int {
+        let asset = AVURLAsset(url: url)
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { return 0 }
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        reader.startReading()
+        var count = 0
+        while let buffer = output.copyNextSampleBuffer() {
+            count += buffer.numSamples
+        }
+        return count
     }
 }
 
