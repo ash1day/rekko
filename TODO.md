@@ -70,11 +70,11 @@
   - Swift Testing は、プラグインのパス（`-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`）を指定すれば今の Command Line Tools で動く（確認済み）。自前のランナーをやめて `swift test` に移す
   - テストの実行が本物の `~/Library/Logs/TFTRecorder/recorder.log` に書き込む。テスト中はログの出力先を差し替える
   - `TFTMatchLogTests` の `TempLog` が一時ディレクトリを消さない
-- [ ] 小さいもの
+- [x] 小さいもの
   - サブコマンドを打ち間違えると、メニューバーアプリがもう 1 つ起動する（`Entry.swift`）（対応済み）
   - メニューを開くたびに、メインスレッドで保存先を再帰的に走査している（対応済み: 走査をメインスレッドの外に出した）
   - `DateFormatter` のロケールとカレンダーが固定されておらず、和暦の設定だとフォルダ名が変わる（対応済み）
-  - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する
+  - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する（対応済み）
   - `record --seconds` に負数を渡すとクラッシュする（対応済み）
   - `watch-log --once` が過去の edge に現在時刻を付ける（対応済み: ログの行の時刻を出す）
 

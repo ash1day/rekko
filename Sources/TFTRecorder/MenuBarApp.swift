@@ -32,6 +32,7 @@ final class RecorderViewModel: ObservableObject {
         }
     }
     @Published private(set) var launchAtLoginAvailable: Bool = true
+    @Published private(set) var launchAtLoginNeedsApproval = false
     @Published private(set) var recordingsFolder: URL = recordingsRoot()
     @Published var autoRotationEnabled: Bool {
         didSet {
@@ -237,30 +238,37 @@ final class RecorderViewModel: ObservableObject {
     // comes from the Info.plist, which the SwiftPM executable doesn't have). Detect that case and
     // disable the toggle gracefully when launched directly from .build/.
     private func initializeLaunchAtLogin() {
-        let hasBundleID = Bundle.main.bundleIdentifier != nil
-        launchAtLoginAvailable = hasBundleID
+        launchAtLoginAvailable = Bundle.main.bundleIdentifier != nil
+        refreshLaunchAtLogin()
+    }
+
+    // Also called when the menu opens: approval happens in System Settings.
+    func refreshLaunchAtLogin() {
+        guard launchAtLoginAvailable else { return }
+        let state = LaunchAtLogin.state(for: SMAppService.mainApp.status)
+        launchAtLoginNeedsApproval = state.needsApproval
+        guard launchAtLogin != state.isOn else { return }
         suppressLaunchAtLoginWrite = true
-        defer { suppressLaunchAtLoginWrite = false }
-        launchAtLogin = hasBundleID && SMAppService.mainApp.status == .enabled
+        launchAtLogin = state.isOn
+        suppressLaunchAtLoginWrite = false
+    }
+
+    func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     private func applyLaunchAtLogin() {
         guard launchAtLoginAvailable else { return }
         do {
-            switch (launchAtLogin, SMAppService.mainApp.status) {
-            case (true, .notRegistered), (true, .notFound):
+            if launchAtLogin {
                 try SMAppService.mainApp.register()
-            case (false, .enabled):
+            } else {
                 try SMAppService.mainApp.unregister()
-            default:
-                break
             }
         } catch {
             AppLogger.error("launch at login: \(error.localizedDescription)")
-            suppressLaunchAtLoginWrite = true
-            launchAtLogin = SMAppService.mainApp.status == .enabled
-            suppressLaunchAtLoginWrite = false
         }
+        refreshLaunchAtLogin()
     }
 }
 
@@ -373,6 +381,11 @@ struct MenuContent: View {
 
         if viewModel.launchAtLoginAvailable {
             Toggle("Launch at Login", isOn: $viewModel.launchAtLogin)
+            if viewModel.launchAtLoginNeedsApproval {
+                Button("Allow Launch at Login in System Settings…") {
+                    viewModel.openLoginItemsSettings()
+                }
+            }
         }
 
         Divider()
@@ -458,7 +471,8 @@ struct MenuContent: View {
     }
 }
 
-// A zero-height view that reloads the recent-recordings list each time the menu opens.
+// A zero-height view that reloads the recent-recordings list (and the login
+// item's state) each time the menu opens.
 // SwiftUI's MenuBarExtra has no open callback, but views are rebuilt on open so onAppear
 // fires reliably.
 private struct RefreshTrigger: View {
@@ -467,6 +481,9 @@ private struct RefreshTrigger: View {
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .onAppear { viewModel.refreshRecentRecordings() }
+            .onAppear {
+                viewModel.refreshRecentRecordings()
+                viewModel.refreshLaunchAtLogin()
+            }
     }
 }
