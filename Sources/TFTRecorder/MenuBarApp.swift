@@ -49,12 +49,22 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
+    // Our own way to quit. terminate() waits in a nested run loop for the reply
+    // that a main-actor task sends once the recording is saved. Called while
+    // the main queue is draining (a dispatch source, a task, a SwiftUI action
+    // delivered through the queue), that task could never run: the app would
+    // hang with the recording unsaved. From the run loop's own block list the
+    // main queue keeps draining.
+    static func quit() {
+        RunLoop.main.perform { NSApp.terminate(nil) }
+    }
+
     // `kill` and launchd send SIGTERM, which would otherwise end the process
     // on the spot; route it through the same orderly quit.
     private func quitOnSIGTERM() {
         signal(SIGTERM, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-        source.setEventHandler { NSApp.terminate(nil) }
+        source.setEventHandler { Self.quit() }
         source.resume()
         signalSource = source
     }
@@ -156,7 +166,7 @@ struct MenuContent: View {
         }
 
         Button("Quit") {
-            NSApp.terminate(nil)
+            MenuBarAppDelegate.quit()
         }
         .keyboardShortcut("q")
     }
