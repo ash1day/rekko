@@ -27,10 +27,7 @@ final class RecorderViewModel: ObservableObject {
     @Published var autoRecord: Bool {
         didSet {
             UserDefaults.standard.set(autoRecord, forKey: autoRecordDefaultsKey)
-            let settings = RecordingSettings.load()
-        self.videoQuality = settings.quality
-        self.videoResolution = settings.resolution
-        coordinator.autoRecord = autoRecord
+            coordinator.autoRecord = autoRecord
         }
     }
     @Published var launchAtLogin: Bool = false {
