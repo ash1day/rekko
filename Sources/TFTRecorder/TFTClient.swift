@@ -15,7 +15,17 @@ enum TFTClient {
     static func runningFor() -> TimeInterval? {
         let client = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == bundleID }
         guard let client else { return nil }
-        return client.launchDate.map { Date().timeIntervalSince($0) } ?? TFTLogHealth.grace
+        return runningFor(
+            launchDate: client.launchDate,
+            processStart: ProcessStart.date(pid: client.processIdentifier),
+            now: Date()
+        )
+    }
+
+    // macOS has no launch date for TFT, which the Riot Client starts; the
+    // kernel's process start stands in. Neither means the process is gone.
+    static func runningFor(launchDate: Date?, processStart: Date?, now: Date) -> TimeInterval? {
+        (launchDate ?? processStart).map { now.timeIntervalSince($0) }
     }
 }
 
