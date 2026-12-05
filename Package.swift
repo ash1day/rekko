@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "TFTRecorder",
     platforms: [
-        .macOS(.v15)
+        .macOS(.v26)
     ],
     targets: [
         // Library containing all the production logic. Split from the executable so tests
