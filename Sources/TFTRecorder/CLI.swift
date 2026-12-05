@@ -45,10 +45,6 @@ public enum CLI {
     // One entry per user-visible subcommand. The registry is the single
     // source of truth for dispatch (`run`), the known-names gate
     // (`knownSubcommands`), and help output (`printUsage`).
-    //
-    // Round analysis lives in the tft-analyzer repo — this binary only
-    // records. Point the analyzer at a finished mp4 with
-    // `tft-analyzer analyze <video>`.
     public struct Subcommand: Sendable {
         public let name: String
         public let summary: String
@@ -124,9 +120,6 @@ public enum CLI {
         }
         lines.append("  tft-recorder help")
         lines.append("      Show this message.")
-        lines.append("")
-        lines.append("Round analysis (analyze / chapters / upload) lives in the")
-        lines.append("tft-analyzer repo — run it against a finished recording.")
         print(lines.joined(separator: "\n"))
     }
 
@@ -218,50 +211,6 @@ public enum CLI {
         case .saved: AppLogger.consoleInfo("done.")
         case .failed(let message): throw CLIError.recordingFailed(message)
         }
-    }
-}
-
-// UserDefaults key for a user-picked recordings folder. Shared between the menu
-// bar UI (which sets it via NSOpenPanel) and the CLI (which only reads it), so
-// both honour the same destination.
-public let recordingsFolderDefaultsKey = "recordingsFolderPath"
-
-// Capacity-based auto-rotation. Off by default so fresh installs never delete
-// anything unprompted. Limit is stored in whole gigabytes for menu UI clarity.
-public let recordingsAutoRotationEnabledKey = "autoRotationEnabled"
-public let recordingsAutoRotationLimitGBKey = "autoRotationLimitGB"
-public let recordingsAutoRotationDefaultLimitGB: Int = 50
-
-public func recordingsRoot() -> URL {
-    if let custom = UserDefaults.standard.string(forKey: recordingsFolderDefaultsKey),
-       !custom.isEmpty {
-        return URL(fileURLWithPath: custom)
-    }
-    return defaultRecordingsRoot()
-}
-
-public func defaultRecordingsRoot() -> URL {
-    let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
-        ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Movies")
-    return movies.appendingPathComponent("TFTRecorder")
-}
-
-public func defaultOutputURL(filename: String) -> URL {
-    recordingsRoot().appendingPathComponent(filename)
-}
-
-extension DateFormatter {
-    public static let fileStamp = fixedFormat("yyyy-MM-dd_HHmmss")
-    public static let monthFolder = fixedFormat("yyyy-MM")
-
-    // File and folder names keep one shape whatever calendar and region the
-    // user has chosen. The time zone stays the user's: names are local time.
-    private static func fixedFormat(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.calendar = Calendar(identifier: .gregorian)
-        f.dateFormat = format
-        return f
     }
 }
 

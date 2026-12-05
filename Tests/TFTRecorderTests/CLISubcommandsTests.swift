@@ -26,9 +26,7 @@ struct CLISubcommandsTests {
     }
 
     @Test("the registry is exactly the recording subcommands") func theRegistryIsExactlyTheRecordingSubcommands() throws {
-        // Round analysis moved to the tft-analyzer repo. If an
-        // analyze/chapters/upload entry ever reappears here it means
-        // the split leaked back in.
+        // This binary only records; analysis is a separate tool.
         #expect(Set(CLI.subcommands.map { $0.name }) == Set(["list", "record", "watch-log"]))
     }
 

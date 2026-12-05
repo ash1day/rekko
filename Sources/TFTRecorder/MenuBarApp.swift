@@ -21,7 +21,7 @@ final class RecorderViewModel: ObservableObject {
     @Published private(set) var recentRecordings: [URL] = []
     @Published var autoRecord: Bool {
         didSet {
-            UserDefaults.standard.set(autoRecord, forKey: "autoRecord")
+            UserDefaults.standard.set(autoRecord, forKey: autoRecordDefaultsKey)
             coordinator.autoRecord = autoRecord
         }
     }
@@ -58,7 +58,7 @@ final class RecorderViewModel: ObservableObject {
 
     init() {
         coordinator = RecordingCoordinator(backend: backend, recordingsRoot: Self.usableRecordingsRoot)
-        let autoRecord = UserDefaults.standard.object(forKey: "autoRecord") as? Bool ?? true
+        let autoRecord = UserDefaults.standard.object(forKey: autoRecordDefaultsKey) as? Bool ?? true
         self.autoRecord = autoRecord
         self.autoRotationEnabled = UserDefaults.standard.bool(forKey: recordingsAutoRotationEnabledKey)
         self.autoRotationLimitGB = UserDefaults.standard.object(forKey: recordingsAutoRotationLimitGBKey)

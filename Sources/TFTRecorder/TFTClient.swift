@@ -46,10 +46,8 @@ final class TFTClientWatcher {
 // Owns the TFT.log reader off the main actor: the first poll reads the whole
 // log, which can run to tens of megabytes after a long session.
 actor TFTMatchWatcher {
-    // Launch with `-tftLogPath /path/to/fake.log` to drive the app from a log
-    // you append to by hand, without playing a match.
     private var reader = TFTLogReader(
-        url: UserDefaults.standard.string(forKey: "tftLogPath").map(URL.fromCLIPath)
+        url: UserDefaults.standard.string(forKey: tftLogPathDefaultsKey).map(URL.fromCLIPath)
             ?? TFTLogReader.defaultURL
     )
 

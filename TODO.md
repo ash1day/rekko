@@ -57,14 +57,15 @@
 
 ## 5. リファクタ・掃除
 
-- [ ] 使われていないコードを消す
+- [x] 使われていないコードを消す
   - `RecordingPaths.isTFTRecording`（LoL 時代の判定）
   - `Notifier.postSuccess`、`CLIError.usage` / `.io`、`RecorderError.streamAborted`
   - `Diagnostics.snapshot` の `expectedFrame`、`RecordingRotator.RotationOutcome`、`rotate(excluding:)`（効果がない）、`RecordingSession.startedAt`
   - `deleteLegacyRaws`（2026-04 の移行処理）。起動のたびに保存先全体を走査している
   - テストランナーの `expectThrows` / `expectThrowsKind` / `runAsync`
-- [ ] 古いコメントを直す: trim・upload・copy chapters への言及、LoL と Rift、もう存在しない `CLIDebug.swift`、`Diagnostics` の「ログ以外の効果はない」（実際は録画を分割する）
-- [ ] 置き場所を整理する: `CLI.swift` に defaults のキー、`recordingsRoot()`、`DateFormatter`、`Array[safe:]` が同居している。`RecordingsIndex.swift` は名前と中身が合っていない
+- [x] 古いコメントを直す: trim・upload・copy chapters への言及、LoL と Rift、もう存在しない `CLIDebug.swift`、`Diagnostics` の「ログ以外の効果はない」（実際は録画を分割する）
+- [x] 置き場所を整理する: `CLI.swift` に defaults のキー、`recordingsRoot()`、`DateFormatter`、`Array[safe:]` が同居している。`RecordingsIndex.swift` は名前と中身が合っていない
+  - 対応: defaults のキーと保存先は `Preferences.swift`、`DateFormatter` は `RecordingPaths.swift` に移し、`RecordingsIndex.swift` を `RecentRecordings.swift` に改名した。`Array[safe:]` は引数の解析にしか使わないので `CLI.swift` に残した
 - [x] テスト
   - Swift Testing は、プラグインのパス（`-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`）を指定すれば今の Command Line Tools で動く（確認済み）。自前のランナーをやめて `swift test` に移す
   - テストの実行が本物の `~/Library/Logs/TFTRecorder/recorder.log` に書き込む。テスト中はログの出力先を差し替える

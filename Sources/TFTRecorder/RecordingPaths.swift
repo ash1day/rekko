@@ -50,3 +50,18 @@ public enum RecordingPaths {
             .appendingPathComponent("\(stamp)_TFT.mp4")
     }
 }
+
+extension DateFormatter {
+    public static let fileStamp = fixedFormat("yyyy-MM-dd_HHmmss")
+    public static let monthFolder = fixedFormat("yyyy-MM")
+
+    // File and folder names keep one shape whatever calendar and region the
+    // user has chosen. The time zone stays the user's: names are local time.
+    private static func fixedFormat(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = format
+        return f
+    }
+}

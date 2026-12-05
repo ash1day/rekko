@@ -38,7 +38,7 @@ public enum AppLogger {
     // For CLI subcommands: print to stdout (so the user sees it in the
     // terminal and piping behaves as expected) AND mirror to the log
     // file so a postmortem has the same timeline the user saw. Use this
-    // for status lines ("analyzing…", "wrote X") but keep raw print()
+    // for status lines ("capturing…", "done.") but keep raw print()
     // for data output (tables, pipeable lists) that shouldn't get a
     // prefix or timestamp.
     static func consoleInfo(_ message: String) {
