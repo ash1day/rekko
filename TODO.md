@@ -41,6 +41,7 @@
 
 - [x] 対応 OS をそろえる。`Package.swift` と `Info.plist` は 15、README は 26。27 に上げると、下の非推奨の警告が見えるようになる
 - [x] `AVAssetWriter` の書き込み API が macOS 27 で非推奨（確認済み）。`inputReceiver(for:)` と `appendImmediately` / `start()`（macOS 26 以降）に移す。失敗を返すようになるので、1 の「失敗に気づけない」もここで直る
+  - 注意: `expectsMediaDataInRealTime` は外せない。外すとフレームの大半が落ちる（7 節の 1 つ目）。macOS 27 の SDK では非推奨だが、最低 OS が 26 なので警告は出ない
 - [x] ウィンドウを動かすたびに録画ファイルが分かれる（過去 143 回）。`SCStream.updateConfiguration` で `sourceRect` を更新すれば、移動だけなら分割しなくて済む
 - [x] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する。対応: ウィンドウの高さと 16:9 の差が 20〜40pt ならそれをタイトルバーとみなし、それ以外は 32pt
 - [x] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
