@@ -90,6 +90,8 @@
     - 開発者ポリシー（https://developer.riotgames.com/policies/general、API を使う製品向け）: 「[製品名] isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.」を見える場所に出す。商標の使用は「製品の中核の価値に欠かせない場合」に限る。不公平な有利を生む製品は不可
     - ファンアプリの多くは独自の名前（CommunityDragon、Rifty など）にして、説明文で対象のゲームを書いている
   - おすすめ: 製品名には「TFT」を入れず独自の名前にし、説明に「Teamfight Tactics のための録画アプリ」と書く。どうしても入れるなら Riot に問い合わせる
+  - 名前を変えるときは `AppIdentity.swift`・`Resources/Info.plist`・`Makefile` の `APP_NAME` の 3 か所を変える（ずれていればテストが落ちる）。About と UI の文言は `AppIdentity.name` から名前を取るので、ほかに直すのは README だけ
+- [ ] 要ユーザー: Riot の方針に照らして判断する。上の要点を読み、製品名に「TFT」を入れるか、入れるなら Riot に問い合わせるかを決める
 - [x] Riot の公認ではない旨の免責文を README とアプリ（About）に入れる。文面は開発者ポリシーの定型文に合わせた
 - [x] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
 - [x] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）。MIT にした
@@ -109,13 +111,16 @@
   - 要ユーザー: Apple Developer Program に登録する（年 99 USD）
   - 要ユーザー: 「Developer ID Application」の証明書を作り、秘密鍵ごとログインキーチェーンに入れる
   - 要ユーザー: 公証の資格情報をキーチェーンに保存する（`xcrun notarytool store-credentials tft-notary --apple-id … --team-id … --password <App 用パスワード>`）。そのあと `DEVELOPER_ID=… NOTARY_PROFILE=tft-notary scripts/release.sh` を実行する
-- [ ] 配布形態を決める: GitHub Releases の zip / dmg、Homebrew cask
-- [ ] 自動アップデート（Sparkle など）を入れるか決める
+- [ ] 要ユーザー: 配布形態を決める: GitHub Releases の zip / dmg、Homebrew cask
+  - おすすめ: まず GitHub Releases に `scripts/release.sh` の zip を載せる。cask は `brew` の審査があるので、利用者が増えてから自分の tap で始める（release.sh が SHA-256 を出す）
+- [ ] 要ユーザー: 自動アップデート（Sparkle など）を入れるか決める
+  - おすすめ: 最初は入れない。Sparkle は外部の依存と、更新情報を取りに行く通信を足すことになり、README の「どこにも通信しない」と合わなくなる。入れるなら設定で切れるようにして README を直す
 - [x] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
   - 対応: `.github/workflows/ci.yml` で、push と PR ごとに `macos-26` のランナーで警告をエラーにしたビルド・`make test`・アプリの組み立てを行う（actionlint と、同じ手順のローカル実行で確認。GitHub 上ではまだ動かしていない）
   - 要ユーザー: push して初回の CI が通るのを確かめる。`macos-26` のランナーが使えなければ `runs-on` を変える
   - 要ユーザー: 署名・公証・リリースを CI でもやるなら、Developer ID の証明書（p12）と App Store Connect の API キーをリポジトリの Secrets に入れる。それまでは手元で `scripts/release.sh` を使う
-- [ ] バージョン番号の付け方を決める（今は `0.1.0` 固定）
+- [ ] 要ユーザー: バージョン番号の付け方を決める（今は `0.1.0` 固定）
+  - おすすめ: `CFBundleShortVersionString` は SemVer（最初の公開を `0.1.0`）、`CFBundleVersion` はリリースごとに 1 ずつ増やす整数、git のタグは `v0.1.0`。どちらも `Resources/Info.plist` にあり、release.sh はそこから zip の名前を作る
 - [x] `Makefile` の `codesign --deep` を見直す。中に別のコードを含まないので `--deep` は外した
 
 ### 他人が使える状態にする
@@ -127,8 +132,9 @@
 - [x] 設定画面: 保存先、自動削除、画質（ビットレート・解像度）
   - 対応: 一般・録画・保存の 3 タブ。画質は標準 10 / 高画質 16 / 最高 30 Mbps、解像度は 1080p まで（既定）/ 1440p まで / ネイティブ。Retina ディスプレイで 4K を 16 Mbps で録らないよう、既定を 1080p までにした
 - [x] UI を英語と日本語に対応させる。キーは英語の文、`Resources/ja.lproj/Localizable.strings` を `make app` でアプリに入れる。訳の抜けはテストで見つかる
-- [ ] アプリのアイコン
-- [ ] 外付けディスクや単一ディスプレイなど、自分の環境の前提を外す（1 と 3 の該当項目）
+- [ ] 要ユーザー: アプリのアイコン。名前が決まってから絵を用意する（1024px の PNG があれば、`iconutil` で `.icns` にして `make app` に組み込む）。今は macOS の汎用アイコンで、メニューバーは SF Symbols のビデオカメラ
+- [x] 外付けディスクや単一ディスプレイなど、自分の環境の前提を外す（1 と 3 の該当項目）
+  - 対応: 保存先のボリュームが外れていれば既定の保存先に退避して知らせる（1）。TFT のウィンドウがあるディスプレイを探して、その座標で切り抜く（3）。既定の保存先は `~/Movies/TFT Screen Recorder`
 
 ### リポジトリ
 
@@ -137,5 +143,8 @@
 - [ ] README にスクリーンショット（メニュー・セットアップ・設定）を載せる
 - [x] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。テストの中で合成した映像を作るようにして、動画ファイルは消した
   - 要ユーザー: push 済みのコミット（`70eaa7b`）にはまだ残っている。公開前に履歴から消すか（`git filter-repo` と force push）、新しいリポジトリとして公開するかを決める
-- [ ] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
+- [x] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
+  - 確認: このリポジトリには `user.email` が設定してあり、2026-12-05 時点の全コミットが同じ 1 つのアドレス（個人の Gmail）で作られている
+  - 要ユーザー: 公開すると、そのアドレスがコミット履歴から誰でも見える。避けるなら、公開前に GitHub の noreply アドレス（`<id>+<user>@users.noreply.github.com`）へ書き換える。書き換えは stage1.mp4 の履歴の片づけと一緒にやると force push が 1 回で済む
+- [ ] 要ユーザー: リポジトリを公開する。その前に、上の stage1.mp4 の履歴と author メールを片づけ、名前を決める
 - [x] README の `tccutil reset Microphone` を消す（マイクは使っていない）

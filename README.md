@@ -2,7 +2,7 @@
 
 A menu bar app for macOS that records your Teamfight Tactics matches by itself: it starts when you join a match and saves an `.mp4` when you leave it.
 
-> TFT Screen Recorder isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+> TFT Screen Recorder isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## What it does — and what it doesn't
 
