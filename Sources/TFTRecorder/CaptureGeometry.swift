@@ -40,12 +40,16 @@ enum CaptureGeometry {
         return best
     }
 
-    // Native resolution: the game area at the display's backing scale. H.264
-    // needs even dimensions.
-    static func outputSize(sourceRect: CGRect, scale: CGFloat) -> LockedDimensions {
-        LockedDimensions(
-            width: Int((sourceRect.width * scale).rounded()) & ~1,
-            height: Int((sourceRect.height * scale).rounded()) & ~1
+    // The game area at the display's backing scale, scaled down to fit
+    // `maxHeight` when given. H.264 needs even dimensions.
+    static func outputSize(sourceRect: CGRect, scale: CGFloat, maxHeight: Int? = nil) -> LockedDimensions {
+        var factor = scale
+        if let maxHeight, sourceRect.height * scale > CGFloat(maxHeight) {
+            factor = CGFloat(maxHeight) / sourceRect.height
+        }
+        return LockedDimensions(
+            width: Int((sourceRect.width * factor).rounded()) & ~1,
+            height: Int((sourceRect.height * factor).rounded()) & ~1
         )
     }
 }

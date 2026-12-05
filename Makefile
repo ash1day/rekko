@@ -42,6 +42,8 @@ app: release
 	mkdir -p "$(MACOS_DIR)"
 	cp $(RELEASE_BIN) "$(MACOS_DIR)/$(BUNDLE_EXECUTABLE)"
 	cp $(PLIST_SRC) "$(CONTENTS)/Info.plist"
+	mkdir -p "$(CONTENTS)/Resources"
+	cp -R Resources/en.lproj Resources/ja.lproj "$(CONTENTS)/Resources/"
 	codesign --force --sign "$(SIGNING_IDENTITY)" "$(APP_BUNDLE)"
 	@echo "Built $(APP_BUNDLE)"
 

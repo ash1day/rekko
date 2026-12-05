@@ -38,6 +38,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
     private let outputURL: URL
     private let target: CaptureTarget
     private let lockedDimensions: LockedDimensions?
+    private let settings: RecordingSettings
 
     // Set before start(). Called from the capture queue.
     var onEvent: (@Sendable (SegmentEvent) -> Void)?
@@ -63,10 +64,16 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
     private var stallReported = false
     private var watchdog: DispatchSourceTimer?
 
-    init(target: CaptureTarget, outputURL: URL, lockedDimensions: LockedDimensions? = nil) {
+    init(
+        target: CaptureTarget,
+        outputURL: URL,
+        lockedDimensions: LockedDimensions? = nil,
+        settings: RecordingSettings = .load()
+    ) {
         self.target = target
         self.outputURL = outputURL
         self.lockedDimensions = lockedDimensions
+        self.settings = settings
     }
 
     func start() async throws {
@@ -80,9 +87,10 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
 
         // A continued segment keeps the first one's size so the parts can be
         // joined; SCStream scales the window into it.
-        let dims = lockedDimensions
-            ?? CaptureGeometry.outputSize(sourceRect: sourceRect, scale: CGFloat(filter.pointPixelScale))
-        let writer = try SegmentWriter(url: outputURL, dimensions: dims)
+        let dims = lockedDimensions ?? CaptureGeometry.outputSize(
+            sourceRect: sourceRect, scale: CGFloat(filter.pointPixelScale), maxHeight: settings.maxHeight
+        )
+        let writer = try SegmentWriter(url: outputURL, dimensions: dims, bitrate: settings.bitrate)
 
         let config = SCStreamConfiguration()
         config.sourceRect = sourceRect

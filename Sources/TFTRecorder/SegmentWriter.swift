@@ -2,14 +2,12 @@ import AVFoundation
 import CoreMedia
 import Foundation
 
-// Encodes one segment file: H.264 video and AAC audio into an mp4. The
+// Encodes one segment file: H.264 video and AAC audio into a fragmented
+// QuickTime movie. The
 // callers (the recorder's stream output, tests) feed it from one serial
 // queue, so the first video frame always opens the writing session before any
 // audio is appended.
 final class SegmentWriter: @unchecked Sendable {
-    // Tuned on TFT gameplay: raising the bitrate noticeably sharpened 1080p60;
-    // don't drop below ~12 Mbps without re-testing.
-    static let videoBitrate = 16_000_000
     static let videoKeyframeInterval = 120
     static let audioBitrate = 192_000
     static let audioSampleRate = 48_000
@@ -22,7 +20,12 @@ final class SegmentWriter: @unchecked Sendable {
     private let audio: AVAssetWriterInput.SampleBufferReceiver
     private var sessionStarted = false
 
-    init(url: URL, dimensions: LockedDimensions, fragmentSeconds: Double = SegmentWriter.fragmentSeconds) throws {
+    init(
+        url: URL,
+        dimensions: LockedDimensions,
+        bitrate: Int = RecordingSettings.standard.bitrate,
+        fragmentSeconds: Double = SegmentWriter.fragmentSeconds
+    ) throws {
         // AVAssetWriter raises an uncatchable NSException for a non-positive size.
         guard dimensions.width > 0, dimensions.height > 0 else {
             throw RecorderError.writerSetupFailed("non-positive dimensions \(dimensions.width)x\(dimensions.height)")
@@ -46,7 +49,7 @@ final class SegmentWriter: @unchecked Sendable {
             AVVideoWidthKey: dimensions.width,
             AVVideoHeightKey: dimensions.height,
             AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: Self.videoBitrate,
+                AVVideoAverageBitRateKey: bitrate,
                 AVVideoMaxKeyFrameIntervalKey: Self.videoKeyframeInterval,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
             ],

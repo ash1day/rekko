@@ -1,0 +1,88 @@
+/* Japanese UI strings. Keys are the English text in the source; %@ stands for an interpolated value. */
+
+/* Menu */
+"Idle" = "待機中";
+"Waiting for the TFT window…" = "TFT のウィンドウを待っています…";
+"Recording %@" = "録画中 %@";
+"Start Recording" = "録画を開始";
+"Stop Recording" = "録画を停止";
+"Record TFT Matches Automatically" = "TFT の試合を自動で録画";
+"Show %@ in Finder" = "%@ を Finder で表示";
+"Recent Recordings" = "最近の録画";
+"Open Recordings Folder" = "録画フォルダを開く";
+"TFT is not in Windowed mode, so the recording stops whenever you switch away." = "TFT がウィンドウモードではないため、ほかの画面に切り替えると録画が止まります。";
+"Show Setup Checklist…" = "セットアップを確認…";
+"Settings…" = "設定…";
+"About %@" = "%@ について";
+"Quit" = "終了";
+
+/* Settings */
+"General" = "一般";
+"Recording" = "録画";
+"Storage" = "保存";
+"Record TFT matches automatically" = "TFT の試合を自動で録画する";
+"Launch at login" = "ログイン時に起動する";
+"Waiting for your approval in System Settings" = "システム設定での許可を待っています";
+"Open Login Items…" = "ログイン項目を開く…";
+"Quality" = "画質";
+"Standard (10 Mbps)" = "標準（10 Mbps）";
+"High (16 Mbps)" = "高画質（16 Mbps）";
+"Maximum (30 Mbps)" = "最高画質（30 Mbps）";
+"Resolution" = "解像度";
+"Up to 1080p" = "1080p まで";
+"Up to 1440p" = "1440p まで";
+"Native (4K on a Retina display)" = "ネイティブ（Retina ディスプレイでは 4K）";
+"Changes apply from the next recording. Higher settings make larger files." = "変更は次の録画から反映されます。設定を上げるとファイルが大きくなります。";
+"Recordings Folder" = "録画フォルダ";
+"Open" = "開く";
+"Change…" = "変更…";
+"Use Default" = "デフォルトに戻す";
+"Old Recordings" = "古い録画";
+"Move old recordings to the Trash" = "古い録画をゴミ箱に入れる";
+"Keep the folder under" = "フォルダの上限";
+"20 GB" = "20 GB";
+"50 GB" = "50 GB";
+"100 GB" = "100 GB";
+"200 GB" = "200 GB";
+"Only recordings this app made are moved, oldest first. Space is freed when the Trash is emptied." = "このアプリで録画したファイルだけを、古い順にゴミ箱に入れます。ゴミ箱を空にすると空き容量が戻ります。";
+"Choose Recordings Folder" = "録画フォルダを選択";
+"Choose" = "選択";
+
+/* Setup */
+"Setup" = "セットアップ";
+"Set Up %@" = "%@ のセットアップ";
+"The app records your Teamfight Tactics matches by itself. It needs these in place:" = "このアプリは Teamfight Tactics の試合を自動で録画します。次の準備が必要です。";
+"Launch at login, so no match is missed" = "ログイン時に起動して、試合を録り逃さないようにする";
+"Notifications tell you when a recording could not be made or saved; allow them when macOS asks." = "録画できなかったときや保存できなかったときは通知でお知らせします。macOS に聞かれたら許可してください。";
+"Screen recording" = "画面収録";
+"Teamfight Tactics" = "Teamfight Tactics";
+"TFT in Windowed mode" = "TFT のウィンドウモード";
+"TFT's log" = "TFT のログ";
+"Allowed." = "許可されています。";
+"Allow %@ in System Settings → Privacy & Security → Screen & System Audio Recording. macOS then asks to reopen the app." = "システム設定 →「プライバシーとセキュリティ」→「画面とシステムオーディオの収録」で %@ を許可してください。許可するとアプリを開き直すよう macOS に聞かれます。";
+"Installed." = "インストールされています。";
+"The standalone Teamfight Tactics app is not installed. TFT played from the League of Legends client is not detected." = "単体の Teamfight Tactics アプリがインストールされていません。League of Legends のクライアントから遊ぶ TFT は検出できません。";
+"TFT runs in a window, which can be recorded continuously." = "TFT はウィンドウモードなので、途切れずに録画できます。";
+"Open TFT once; then this shows its window mode." = "TFT を一度起動すると、ここにウィンドウモードが表示されます。";
+"Fullscreen and Borderless stop the recording whenever you switch away. In TFT: Settings → Video → Window Mode → Windowed." = "フルスクリーンとボーダーレスでは、ほかの画面に切り替えるたびに録画が止まります。TFT の「設定」→「ビデオ」→「ウィンドウモード」で「ウィンドウ」を選んでください。";
+"Matches are noticed from TFT's log (~/Library/Logs/TFT/TFT.log). Only the lines where a match starts and ends are read; nothing leaves your Mac." = "試合の開始と終了は TFT のログ（~/Library/Logs/TFT/TFT.log）から判断します。読むのは試合の開始と終了の行だけで、Mac の外には何も送りません。";
+"TFT's log is missing or no longer reads as expected, so matches are not noticed. You can still record from the menu." = "TFT のログが見つからないか、想定どおりに読めないため、試合を検出できません。メニューから手動で録画はできます。";
+"Open System Settings" = "システム設定を開く";
+"Get Teamfight Tactics" = "Teamfight Tactics を入手";
+
+/* Problems */
+"TFT is running but its log (~/Library/Logs/TFT/TFT.log) is missing, so matches cannot be noticed." = "TFT は起動していますが、ログ（~/Library/Logs/TFT/TFT.log）が見つからないため、試合を検出できません。";
+"TFT's log no longer reads as expected (a TFT update?), so matches cannot be noticed. Record by hand from the menu for now." = "TFT のログが想定どおりに読めないため（TFT のアップデートの影響かもしれません）、試合を検出できません。当面はメニューから手動で録画してください。";
+"TFT is not in Windowed mode, so the recording stops whenever you switch away. In TFT: Settings → Video → Window Mode → Windowed." = "TFT がウィンドウモードではないため、ほかの画面に切り替えると録画が止まります。TFT の「設定」→「ビデオ」→「ウィンドウモード」で「ウィンドウ」を選んでください。";
+"The TFT window never appeared, so the match was not recorded." = "TFT のウィンドウが見つからなかったため、試合を録画できませんでした。";
+"Recording could not start: %@" = "録画を開始できませんでした: %@";
+"Writing the recording failed; it continues in a new file. %@" = "録画の書き込みに失敗しました。新しいファイルで続けます。%@";
+"No frames have come from TFT for a while. Is its window minimized?" = "しばらく TFT の映像が届いていません。ウィンドウが最小化されていませんか？";
+"The recording could not be saved; its parts were kept. %@" = "録画を保存できませんでした。録画の断片は残してあります。%@";
+"%@ is not available (is the drive connected?), so this recording went to the default folder." = "%@ が使えないため（ドライブはつながっていますか？）、この録画はデフォルトのフォルダに保存しました。";
+"Saved %@, which was interrupted before it finished." = "途中で中断された録画 %@ を保存しました。";
+
+/* About */
+"Records your Teamfight Tactics matches automatically. It reads only the lines of TFT's log where a match starts and ends, records the TFT window, and sends nothing anywhere. It does not read or change the game's memory or files." = "Teamfight Tactics の試合を自動で録画します。読むのは TFT のログのうち試合の開始と終了の行だけで、録画するのは TFT のウィンドウだけです。どこにも何も送りません。ゲームのメモリやファイルを読んだり変えたりはしません。";
+"%@ isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc." = "%@ isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.";
+"MIT License." = "MIT ライセンス";

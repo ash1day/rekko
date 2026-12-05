@@ -9,6 +9,10 @@ public let autoRecordDefaultsKey = "autoRecord"
 // append to by hand, without playing a match.
 public let tftLogPathDefaultsKey = "tftLogPath"
 
+// Recording quality, set in Settings (see RecordingSettings).
+public let videoQualityDefaultsKey = "videoQuality"
+public let videoResolutionDefaultsKey = "videoResolution"
+
 // A user-picked recordings folder.
 public let recordingsFolderDefaultsKey = "recordingsFolderPath"
 

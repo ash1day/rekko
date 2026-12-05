@@ -42,4 +42,20 @@ struct CaptureGeometryTests {
 
         #expect(size == LockedDimensions(width: 1502, height: 844))
     }
+
+    @Test("a height cap scales a Retina capture down to it, keeping the shape")
+    func aHeightCapScalesARetinaCaptureDown() {
+        // A 1920x1080 window on a 2x display is 4K at native resolution.
+        let size = CaptureGeometry.outputSize(
+            sourceRect: CGRect(x: 0, y: 0, width: 1920, height: 1080), scale: 2, maxHeight: 1080
+        )
+        #expect(size == LockedDimensions(width: 1920, height: 1080))
+    }
+
+    @Test("a height cap never scales up") func aHeightCapNeverScalesUp() {
+        let size = CaptureGeometry.outputSize(
+            sourceRect: CGRect(x: 0, y: 0, width: 1280, height: 720), scale: 1, maxHeight: 1080
+        )
+        #expect(size == LockedDimensions(width: 1280, height: 720))
+    }
 }
