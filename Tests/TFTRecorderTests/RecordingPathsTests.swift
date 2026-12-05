@@ -86,7 +86,7 @@ struct RecordingPathsTests {
 
     // nextOutputURL — extracted from RecorderViewModel so the timestamp
     // and month-folder convention is pinned independently of @MainActor
-    // recorder state. fileStamp / monthFolder use the system locale, so
+    // recorder state. fileStamp / monthFolder use the local time zone, so
     // tests reuse those formatters to build the expected string instead
     // of hardcoding a tz-specific value.
     @Test("nextOutputURL nests month folder under the root") func nextOutputURLNestsMonthFolderUnderTheRoot() {

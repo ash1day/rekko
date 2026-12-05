@@ -34,4 +34,14 @@ struct DateFormatterTests {
         let stamp = DateFormatter.monthFolder.string(from: Date())
         #expect(stamp.count == 7)
     }
+
+    @Test("file names use the Gregorian calendar whatever the user's settings")
+    func fileNamesUseTheGregorianCalendarWhateverTheUsersSettings() {
+        // With the Japanese calendar set in System Settings, a formatter that
+        // follows the user would name the folder after the era year (0008-12).
+        for formatter in [DateFormatter.fileStamp, .monthFolder] {
+            #expect(formatter.calendar.identifier == .gregorian)
+            #expect(formatter.locale.identifier == "en_US_POSIX")
+        }
+    }
 }

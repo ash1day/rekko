@@ -50,9 +50,8 @@ public enum RecordingPaths {
         url.lastPathComponent.hasSuffix("_TFT.mp4")
     }
 
-    // Path the next recording will be written to: <root>/<yyyy-MM>/<stamp>_TFT.mp4.
-    // Pure on `(root, now)` — date formatters use the system locale, which is
-    // also what users see in their filesystem.
+    // Path the next recording will be written to: <root>/<yyyy-MM>/<stamp>_TFT.mp4,
+    // in local time.
     public static func nextOutputURL(in root: URL, at now: Date) -> URL {
         let stamp = DateFormatter.fileStamp.string(from: now)
         let month = DateFormatter.monthFolder.string(from: now)
