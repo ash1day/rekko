@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # The app needs macOS 26 APIs, so it is built and tested on macOS 26.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Build (warnings are errors)
+        run: swift build -Xswiftc -warnings-as-errors
+
+      - name: Test
+        run: make test
+
+      # Checks that the bundle assembles; ad-hoc signed, not for distribution.
+      - name: App bundle
+        run: |
+          make app SIGNING_IDENTITY=-
+          codesign --verify --strict "dist/TFT Screen Recorder.app"

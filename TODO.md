@@ -107,7 +107,10 @@
 - [ ] Developer ID で署名して公証する（Apple Developer Program、Hardened Runtime、`notarytool`、staple）。今の Apple Development 証明書は期限切れで、そもそも配布には使えない
 - [ ] 配布形態を決める: GitHub Releases の zip / dmg、Homebrew cask
 - [ ] 自動アップデート（Sparkle など）を入れるか決める
-- [ ] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
+- [x] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
+  - 対応: `.github/workflows/ci.yml` で、push と PR ごとに `macos-26` のランナーで警告をエラーにしたビルド・`make test`・アプリの組み立てを行う（actionlint と、同じ手順のローカル実行で確認。GitHub 上ではまだ動かしていない）
+  - 要ユーザー: push して初回の CI が通るのを確かめる。`macos-26` のランナーが使えなければ `runs-on` を変える
+  - 要ユーザー: 署名・公証・リリースを CI でもやるなら、Developer ID の証明書（p12）と App Store Connect の API キーをリポジトリの Secrets に入れる。それまでは手元で `scripts/release.sh` を使う
 - [ ] バージョン番号の付け方を決める（今は `0.1.0` 固定）
 - [x] `Makefile` の `codesign --deep` を見直す。中に別のコードを含まないので `--deep` は外した
 
