@@ -19,6 +19,9 @@ struct SettingsView: View {
         }
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
+        // The window takes each tab's height; a scrollable grouped Form still
+        // came out a few points short and showed a scroller.
+        .scrollDisabled(true)
     }
 }
 
