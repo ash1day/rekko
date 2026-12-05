@@ -12,8 +12,9 @@ enum InterruptedRecordings {
         ) else { return [] }
 
         // `<stem>.partN.mov`; only the QuickTime segments this version writes.
-        // Older `.partN.mp4` leftovers are not touched.
-        let segmentName = /^(.+)\.part(\d+)\.mov$/
+        // Older `.partN.mp4` leftovers are not touched, and neither is a file
+        // whose stem is not a recording's name: the folder is the user's.
+        let segmentName = /^(\d{4}-\d{2}-\d{2}_\d{6}_TFT)\.part(\d+)\.mov$/
         var segments: [URL: [(index: Int, url: URL)]] = [:]
         for case let url as URL in enumerator {
             guard let match = url.lastPathComponent.wholeMatch(of: segmentName),

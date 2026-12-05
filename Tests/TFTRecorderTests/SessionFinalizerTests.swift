@@ -24,6 +24,25 @@ struct SessionFinalizerTests {
         #expect(!FileManager.default.fileExists(atPath: part1.path))
     }
 
+    @Test("a file already at the recording's name survives a join that fails")
+    func keepsTheExistingFileWhenTheJoinFails() async throws {
+        // Left by an earlier finalize whose parts could not be removed; the
+        // footage must not be lost to a join that then fails.
+        let dir = try TempDir()
+        let final = dir.url.appendingPathComponent("2026-12-05_120000_TFT.mp4")
+        try Data("earlier".utf8).write(to: final)
+        let part1 = RecordingPaths.partURL(for: final, index: 1)
+        try await SyntheticMedia.writeClip(to: part1, seconds: 1)
+
+        let result = await SessionFinalizer.finalize(FinishedSession(originalURL: final, parts: [part1])) { _, _ in
+            throw ConcatenatorError.exportFailed("test")
+        }
+
+        #expect(result != .saved(final))
+        #expect(try Data(contentsOf: final) == Data("earlier".utf8))
+        #expect(FileManager.default.fileExists(atPath: part1.path))
+    }
+
     @Test("several parts are joined into the recording and then removed")
     func joinsSeveralParts() async throws {
         let dir = try TempDir()

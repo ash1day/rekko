@@ -5,7 +5,10 @@ import Foundation
 // joined and re-muxed into one MP4 without re-encoding. When that fails the
 // parts stay on disk, so no footage is lost.
 enum SessionFinalizer {
-    static func finalize(_ session: FinishedSession) async -> FinalizeResult {
+    static func finalize(
+        _ session: FinishedSession,
+        join: (_ parts: [URL], _ output: URL) async throws -> Void = Concatenator.concat
+    ) async -> FinalizeResult {
         let fm = FileManager.default
         let final = session.originalURL
         var parts: [URL] = []
@@ -19,16 +22,22 @@ enum SessionFinalizer {
         guard !parts.isEmpty else {
             return .failed("no segment of \(final.lastPathComponent) plays; kept \(session.parts.map(\.path))")
         }
+        // Written under a hidden name first, so that a file already at the
+        // final name is replaced only by a join that worked.
+        let joining = final.deletingLastPathComponent().appendingPathComponent(".\(final.lastPathComponent).joining.mp4")
         do {
+            try? fm.removeItem(at: joining)
+            // Even one part goes through the passthrough export: it re-muxes the
+            // QuickTime segment into an MP4 without re-encoding.
+            try await join(parts, joining)
             if fm.fileExists(atPath: final.path) {
                 try fm.removeItem(at: final)
             }
-            // Even one part goes through the passthrough export: it re-muxes the
-            // QuickTime segment into an MP4 without re-encoding.
-            try await Concatenator.concat(parts: parts, output: final)
+            try fm.moveItem(at: joining, to: final)
             for part in parts { try? fm.removeItem(at: part) }
             return .saved(final)
         } catch {
+            try? fm.removeItem(at: joining)
             return .failed("\(error.localizedDescription); kept \(parts.map(\.path))")
         }
     }

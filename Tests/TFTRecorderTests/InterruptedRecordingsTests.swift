@@ -17,6 +17,21 @@ struct InterruptedRecordingsTests {
         #expect(found == [FinishedSession(originalURL: original, parts: parts)])
     }
 
+    @Test("QuickTime files the recorder did not name are not taken for segments")
+    func leavesAloneFilesTheRecorderDidNotName() throws {
+        // The folder is the user's: finalizing `Holiday.part1.mov` would
+        // replace their `Holiday.mp4` and delete the .mov.
+        let dir = try TempDir()
+        try Data().write(to: dir.url.appendingPathComponent("Holiday.part1.mov"))
+        let original = dir.url.appendingPathComponent("2026-12-05_120000_TFT.mp4")
+        let part = RecordingPaths.partURL(for: original, index: 1)
+        try Data().write(to: part)
+
+        let found = InterruptedRecordings.find(in: dir.url, modifiedBefore: Date().addingTimeInterval(60))
+
+        #expect(found == [FinishedSession(originalURL: original, parts: [part])])
+    }
+
     @Test("segments written since launch belong to the recording in progress and are left alone")
     func skipsSegmentsWrittenSinceLaunch() throws {
         let dir = try TempDir()
