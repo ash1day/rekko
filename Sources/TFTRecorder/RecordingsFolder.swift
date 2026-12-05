@@ -12,4 +12,21 @@ enum RecordingsFolder {
         guard components.count >= 3, components[1] == "Volumes" else { return false }
         return !fileExists("/Volumes/\(components[2])")
     }
+
+    // Whether recordings can go under `folder`: the folder, or the nearest
+    // one above it that exists (the recorder creates the rest), is a folder
+    // the app may write to. Creates nothing itself.
+    static func isWritable(_ folder: URL) -> Bool {
+        let fm = FileManager.default
+        var url = folder.standardizedFileURL
+        while !fm.fileExists(atPath: url.path) {
+            let parent = url.deletingLastPathComponent()
+            guard parent.path != url.path else { return false }
+            url = parent
+        }
+        var isDirectory: ObjCBool = false
+        return fm.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
+            && fm.isWritableFile(atPath: url.path)
+    }
 }

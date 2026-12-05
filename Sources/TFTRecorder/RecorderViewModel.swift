@@ -208,10 +208,12 @@ final class RecorderViewModel: ObservableObject {
     }
 
     // The chosen folder, or the default one while the drive it is on is not
-    // connected.
+    // connected or the folder cannot be written to.
     private static func usableRecordingsRoot() -> RecordingsRoot {
         let chosen = recordingsRoot()
-        guard RecordingsFolder.isOnDisconnectedVolume(chosen) else { return RecordingsRoot(url: chosen) }
+        if !RecordingsFolder.isOnDisconnectedVolume(chosen), RecordingsFolder.isWritable(chosen) {
+            return RecordingsRoot(url: chosen)
+        }
         return RecordingsRoot(url: defaultRecordingsRoot(), unavailable: chosen)
     }
 
