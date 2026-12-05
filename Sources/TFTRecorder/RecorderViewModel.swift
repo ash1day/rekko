@@ -20,6 +20,10 @@ final class RecorderViewModel: ObservableObject {
     // Set when a match starts with TFT in Fullscreen or Borderless mode.
     @Published private(set) var unrecordableWindowMode: TFTWindowMode?
     @Published private(set) var recentRecordings: [URL] = []
+    // When the menu last opened: the elapsed time shown there is counted to
+    // it. Not a live clock: republishing every second rebuilds the open menu
+    // and closes whatever submenu the pointer is in.
+    @Published private(set) var menuOpenedAt = Date()
     @Published var autoRecord: Bool {
         didSet {
             UserDefaults.standard.set(autoRecord, forKey: autoRecordDefaultsKey)
@@ -64,6 +68,7 @@ final class RecorderViewModel: ObservableObject {
     private let clientWatcher = TFTClientWatcher()
     private let matchWatcher = TFTMatchWatcher()
     private let launchedAt = Date()
+    private var menuObserver: NSObjectProtocol?
 
     var isRecording: Bool { status.isRecording }
     var hasProblem: Bool { status.lastError != nil || logProblem != nil || unrecordableWindowMode != nil }
@@ -96,6 +101,18 @@ final class RecorderViewModel: ObservableObject {
         clientWatcher.start()
         watchMatches()
         tick()
+        watchMenu()
+    }
+
+    // MenuBarExtra has no open callback, and its view is not rebuilt when the
+    // menu opens. The app has no menu bar of its own, so a menu that starts
+    // tracking is the status menu.
+    private func watchMenu() {
+        menuObserver = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.menuOpened() }
+        }
     }
 
     // Polls TFT.log for the life of the app. The first poll reads the log so
@@ -219,6 +236,12 @@ final class RecorderViewModel: ObservableObject {
             }
             if !sessions.isEmpty { self?.refreshRecentRecordings() }
         }
+    }
+
+    func menuOpened() {
+        menuOpenedAt = Date()
+        refreshRecentRecordings()
+        refreshLaunchAtLogin()
     }
 
     // Off the main thread: the folder can hold years of recordings on a slow

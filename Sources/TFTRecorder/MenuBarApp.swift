@@ -106,7 +106,6 @@ struct MenuContent: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        RefreshTrigger(viewModel: viewModel)
         statusLine
 
         if viewModel.status.activity == .idle {
@@ -179,10 +178,7 @@ struct MenuContent: View {
         case .waitingForWindow:
             Text("Waiting for the TFT window…")
         case let .recording(startedAt, _):
-            // Computed when the menu is built, which happens each time it opens.
-            // No live ticking: republishing every second rebuilds the open menu
-            // and closes whatever submenu the pointer is in.
-            let elapsed = MenuFormatting.formatElapsed(Int(Date().timeIntervalSince(startedAt)))
+            let elapsed = MenuFormatting.formatElapsed(Int(viewModel.menuOpenedAt.timeIntervalSince(startedAt)))
             Text("Recording \(elapsed)")
         }
     }
@@ -192,22 +188,5 @@ struct MenuContent: View {
             return url
         }
         return viewModel.status.lastRecording
-    }
-}
-
-// A zero-height view that reloads the recent-recordings list (and the login
-// item's state) each time the menu opens.
-// SwiftUI's MenuBarExtra has no open callback, but views are rebuilt on open so onAppear
-// fires reliably.
-private struct RefreshTrigger: View {
-    @ObservedObject var viewModel: RecorderViewModel
-
-    var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .onAppear {
-                viewModel.refreshRecentRecordings()
-                viewModel.refreshLaunchAtLogin()
-            }
     }
 }
