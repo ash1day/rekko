@@ -75,7 +75,7 @@
   - メニューを開くたびに、メインスレッドで保存先を再帰的に走査している（対応済み: 走査をメインスレッドの外に出した）
   - `DateFormatter` のロケールとカレンダーが固定されておらず、和暦の設定だとフォルダ名が変わる（対応済み）
   - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する
-  - `record --seconds` に負数を渡すとクラッシュする
+  - `record --seconds` に負数を渡すとクラッシュする（対応済み）
   - `watch-log --once` が過去の edge に現在時刻を付ける
 
 ## 6. 公開（仮称「TFT Screen Recorder for Mac」）

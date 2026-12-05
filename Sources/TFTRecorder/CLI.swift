@@ -154,10 +154,10 @@ public enum CLI {
             switch a {
             case "--seconds":
                 i += 1
-                if let v = args[safe: i], let d = Double(v) {
+                if let v = args[safe: i], let d = Double(v), d > 0 {
                     parsed.seconds = d
                 } else {
-                    FileHandle.standardError.write("warning: --seconds expects a number\n".data(using: .utf8)!)
+                    FileHandle.standardError.write("warning: --seconds expects a positive number\n".data(using: .utf8)!)
                 }
             case "--output":
                 i += 1

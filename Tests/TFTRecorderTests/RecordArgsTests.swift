@@ -29,6 +29,12 @@ struct RecordArgsTests {
         #expect(parsed.seconds == 10)
     }
 
+    @Test("--seconds that is not positive falls back to default") func secondsThatIsNotPositiveFallsBackToDefault() {
+        // Task.sleep traps on a negative duration.
+        #expect(CLI.parseRecordArgs(["--seconds", "-5"]).seconds == 10)
+        #expect(CLI.parseRecordArgs(["--seconds", "0"]).seconds == 10)
+    }
+
     @Test("trailing --seconds without value keeps default") func trailingSecondsWithoutValueKeepsDefault() {
         let parsed = CLI.parseRecordArgs(["--seconds"])
         #expect(parsed.seconds == 10)
