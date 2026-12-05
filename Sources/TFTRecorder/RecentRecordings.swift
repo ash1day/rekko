@@ -1,11 +1,19 @@
 import Foundation
 
-// The newest `limit` .mp4 files under `root` (recursively), newest first, for
-// the menu's Recent Recordings. Returns [] if the folder is missing or
-// unreadable. Leaves out segment files left by older versions (.partN.mp4).
+// The newest `limit` .mp4 files under `roots` (recursively), newest first, for
+// the menu's Recent Recordings. A folder that is missing or unreadable adds
+// nothing. Leaves out segment files left by older versions (.partN.mp4).
+public func scanRecentRecordings(in roots: [URL], limit: Int = 5) -> [URL] {
+    let found = roots.flatMap { recordings(under: $0) }.sorted { $0.1 > $1.1 }
+    return Array(found.prefix(limit).map { $0.0 })
+}
+
 public func scanRecentRecordings(at root: URL, limit: Int = 5) -> [URL] {
-    let fm = FileManager.default
-    guard let enumerator = fm.enumerator(
+    scanRecentRecordings(in: [root], limit: limit)
+}
+
+private func recordings(under root: URL) -> [(URL, Date)] {
+    guard let enumerator = FileManager.default.enumerator(
         at: root,
         includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
         options: [.skipsHiddenFiles]
@@ -22,6 +30,5 @@ public func scanRecentRecordings(at root: URL, limit: Int = 5) -> [URL] {
         guard values?.isRegularFile == true, let date = values?.contentModificationDate else { continue }
         found.append((url, date))
     }
-    found.sort { $0.1 > $1.1 }
-    return Array(found.prefix(limit).map { $0.0 })
+    return found
 }

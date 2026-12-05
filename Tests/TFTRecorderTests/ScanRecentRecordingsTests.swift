@@ -39,6 +39,25 @@ struct ScanRecentRecordingsTests {
         #expect(top1.map { $0.lastPathComponent } == ["c.mp4"])
     }
 
+    @Test("recordings from several folders are listed together, newest first")
+    func mergesSeveralFolders() throws {
+        let fm = FileManager.default
+        let chosen = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        let fallback = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        for dir in [chosen, fallback] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+        defer { for dir in [chosen, fallback] { try? fm.removeItem(at: dir) } }
+        let now = Date()
+        for (dir, name, age) in [(chosen, "old.mp4", 300.0), (fallback, "mid.mp4", 150.0), (chosen, "new.mp4", 0.0)] {
+            let url = dir.appendingPathComponent(name)
+            try Data().write(to: url)
+            try fm.setAttributes([.modificationDate: now.addingTimeInterval(-age)], ofItemAtPath: url.path)
+        }
+
+        let recent = scanRecentRecordings(in: [chosen, fallback], limit: 5)
+
+        #expect(recent.map(\.lastPathComponent) == ["new.mp4", "mid.mp4", "old.mp4"])
+    }
+
     @Test("excludes part mp4 segments from the recent list") func excludesPartMp4SegmentsFromTheRecentList() throws {
         // Transient `<stem>.partN.mp4` segments belong to an active or
         // concat-failed session; surfacing them in "Recent Recordings"

@@ -217,15 +217,21 @@ final class RecorderViewModel: ObservableObject {
         return RecordingsRoot(url: defaultRecordingsRoot(), unavailable: chosen)
     }
 
+    // Recordings go to the default folder while the chosen one is unusable,
+    // so both are looked in.
+    private var foldersToScan: [URL] {
+        RecordingsFolder.foldersToScan(chosen: recordingsFolder, fallback: defaultRecordingsRoot())
+    }
+
     // Segments of a recording the app could not finish (a crash, a force quit,
     // a power cut) play up to their last fragment; save them now.
     private func recoverInterruptedRecordings() {
-        let root = recordingsFolder
+        let roots = foldersToScan
         let cutoff = launchedAt
         let backend = backend
         Task { [weak self] in
             let sessions = await Task.detached(priority: .utility) {
-                InterruptedRecordings.find(in: root, modifiedBefore: cutoff)
+                roots.flatMap { InterruptedRecordings.find(in: $0, modifiedBefore: cutoff) }
             }.value
             for session in sessions {
                 AppLogger.info("recovering an interrupted recording: \(session.originalURL.lastPathComponent)")
@@ -249,10 +255,10 @@ final class RecorderViewModel: ObservableObject {
     // Off the main thread: the folder can hold years of recordings on a slow
     // external drive.
     func refreshRecentRecordings(limit: Int = 5) {
-        let root = recordingsFolder
+        let roots = foldersToScan
         Task { [weak self] in
             let recent = await Task.detached(priority: .userInitiated) {
-                scanRecentRecordings(at: root, limit: limit)
+                scanRecentRecordings(in: roots, limit: limit)
             }.value
             if self?.recentRecordings != recent { self?.recentRecordings = recent }
         }

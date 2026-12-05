@@ -13,6 +13,19 @@ enum RecordingsFolder {
         return !fileExists("/Volumes/\(components[2])")
     }
 
+    // Where recordings may be: the chosen folder, and the default one that
+    // stands in while the chosen one is unusable.
+    // A folder inside the other is covered by scanning the outer one.
+    static func foldersToScan(chosen: URL, fallback: URL) -> [URL] {
+        func isWithin(_ inner: URL, _ outer: URL) -> Bool {
+            let inner = inner.standardizedFileURL.path, outer = outer.standardizedFileURL.path
+            return inner == outer || inner.hasPrefix(outer + "/")
+        }
+        if isWithin(fallback, chosen) { return [chosen] }
+        if isWithin(chosen, fallback) { return [fallback] }
+        return [chosen, fallback]
+    }
+
     // Whether recordings can go under `folder`: the folder, or the nearest
     // one above it that exists (the recorder creates the rest), is a folder
     // the app may write to. Creates nothing itself.
