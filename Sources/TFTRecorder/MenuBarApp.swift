@@ -213,7 +213,7 @@ final class RecorderViewModel: ObservableObject {
         let limitBytes = Int64(autoRotationLimitGB) * 1024 * 1024 * 1024
         Task { [weak self] in
             await Task.detached(priority: .utility) {
-                _ = RecordingRotator.rotate(root: root, limitBytes: limitBytes)
+                RecordingRotator.rotate(root: root, limitBytes: limitBytes)
             }.value
             self?.refreshRecentRecordings()
         }
@@ -386,7 +386,7 @@ struct MenuContent: View {
         }
 
         Menu("Storage") {
-            Toggle("Auto-delete Old Recordings", isOn: $viewModel.autoRotationEnabled)
+            Toggle("Move Old Recordings to Trash", isOn: $viewModel.autoRotationEnabled)
             Picker("Keep Under", selection: $viewModel.autoRotationLimitGB) {
                 Text("20 GB").tag(20)
                 Text("50 GB").tag(50)

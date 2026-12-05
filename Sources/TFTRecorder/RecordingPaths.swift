@@ -23,10 +23,9 @@ public enum RecordingPaths {
         recording.deletingPathExtension().appendingPathExtension("rounds.json")
     }
 
-    // In-progress segment file produced by the multi-part recovery path
-    // (stem.partN.mp4). Rotation needs to leave these alone so a failed
-    // concat doesn't lose footage, and so a sweep during an active match
-    // can't touch the file the writer is still appending to.
+    // A segment file (`<stem>.partN.<ext>`). Segments used to be .mp4, so one
+    // left by an older version sits among the recordings; the recent list
+    // leaves them out.
     public static func isPartFile(_ url: URL) -> Bool {
         let stem = url.deletingPathExtension().lastPathComponent
         return stem.range(of: #"\.part\d+$"#, options: .regularExpression) != nil
