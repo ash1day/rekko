@@ -42,6 +42,8 @@ struct FakeError: LocalizedError {
 final class FakeBackend: RecordingBackend {
     var windowAvailable = true
     var startError: Error?
+    // Starting a segment under this folder fails, as on a drive that went away.
+    var failingFolder: URL?
     var nativeDimensions = LockedDimensions(width: 1920, height: 1080)
     private(set) var segments: [FakeSegment] = []
     private(set) var lockedDimensionsRequested: [LockedDimensions?] = []
@@ -59,6 +61,9 @@ final class FakeBackend: RecordingBackend {
         await beforeStart?()
         guard windowAvailable else { throw WindowDiscoveryError.noMatchingWindow(query: "tft") }
         if let startError { throw startError }
+        if let failingFolder, url.path.hasPrefix(failingFolder.path + "/") {
+            throw FakeError(description: "no such folder")
+        }
         lockedDimensionsRequested.append(lockedDimensions)
         let segment = FakeSegment(id: id, url: url, dimensions: lockedDimensions ?? nativeDimensions, report: report)
         segments.append(segment)
@@ -209,6 +214,39 @@ struct RecordingCoordinatorTests {
         #expect(h.coordinator.status.lastError == .writerFailed("disk full"))
         #expect(h.backend.current?.url == h.partURL(2))
         #expect(h.coordinator.status.isRecording)
+    }
+
+    @Test("a recording that cannot continue is saved, and a new one starts in the folder now in use")
+    func startsOverWhenTheRecordingCannotContinue() async throws {
+        let h = Harness()
+        await h.coordinator.handle(.matchBegan)
+        let first = try #require(h.backend.current)
+        // The drive holding the recording goes away; the default folder stands in.
+        let chosen = URL(fileURLWithPath: "/rec")
+        h.backend.failingFolder = chosen
+        h.root = RecordingsRoot(url: URL(fileURLWithPath: "/default"), unavailable: chosen)
+
+        await h.coordinator.handle(.segment(first.id, .writerFailed("drive gone")))
+        await h.coordinator.finalizations()
+
+        #expect(h.backend.finalized.map(\.parts) == [[h.partURL(1)]])
+        #expect(h.coordinator.status.isRecording)
+        #expect(h.backend.current?.url.path.hasPrefix("/default/") == true)
+    }
+
+    @Test("a recording that can neither continue nor start over stops and says why")
+    func stopsWhenNoRecordingCanStart() async throws {
+        let h = Harness()
+        await h.coordinator.handle(.matchBegan)
+        let first = try #require(h.backend.current)
+        h.backend.startError = FakeError(description: "disk full")
+
+        await h.coordinator.handle(.segment(first.id, .writerFailed("disk full")))
+        await h.coordinator.finalizations()
+
+        #expect(h.backend.finalized.map(\.parts) == [[h.partURL(1)]])
+        #expect(h.coordinator.status.activity == .idle)
+        #expect(h.coordinator.status.lastError == .startFailed("disk full"))
     }
 
     @Test("a segment that stops receiving frames is reported while it keeps recording")

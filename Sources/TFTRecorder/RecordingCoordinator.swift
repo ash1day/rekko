@@ -157,7 +157,6 @@ final class RecordingCoordinator {
             }
         }
     }
-    private var matchInProgress = false
     private var terminated = false
     private var queue: [Event] = []
     private var draining: Task<Void, Never>?
@@ -198,11 +197,9 @@ final class RecordingCoordinator {
         guard !terminated else { return }
         switch event {
         case .matchBegan:
-            matchInProgress = true
             guard autoRecord, case .idle = phase else { return }
             await waitForWindow(continuing: newSession())
         case .matchEnded:
-            matchInProgress = false
             await finishSession()
         case .tick:
             guard case .waitingForWindow(let deadline, let session) = phase else { return }
@@ -305,9 +302,16 @@ final class RecordingCoordinator {
             phase = .recording(session, segment)
         } catch is WindowDiscoveryError {
         } catch {
+            finalize(session)
+            if !session.parts.isEmpty {
+                // The recording cannot go on where it was (its drive went away,
+                // say). Keep what it has and start a new one, which picks the
+                // folder afresh; if that fails too, stop below.
+                await waitForWindow(continuing: newSession())
+                return
+            }
             phase = .idle
             status.lastError = .startFailed(error.localizedDescription)
-            finalize(session)
         }
     }
 
