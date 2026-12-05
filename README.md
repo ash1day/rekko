@@ -14,8 +14,8 @@ Menu bar app that automatically records your Teamfight Tactics matches on macOS.
 
 ## What it does
 
-- Watches for the TFT game client process and starts recording when a match begins
-- Stops and saves the recording when the match ends
+- Follows the standalone TFT client's log and starts recording when you join a match
+- Stops and saves the recording when you leave the match (or the client quits)
 - Captures only the TFT window — other apps, notifications, Dock, and the menu bar are not in the output
 - Records native resolution H.264 + AAC audio to `~/Movies/TFTRecorder/YYYY-MM/`
 - Survives mid-match SCStream aborts by transparently rolling into a new segment and passthrough-concatenating all parts at the end
@@ -25,7 +25,8 @@ Menu bar app that automatically records your Teamfight Tactics matches on macOS.
 
 - macOS Tahoe (macOS 26) or later
 - Swift 6.2+ toolchain
-- **TFT must run in Window mode** (not Fullscreen, not Borderless). Fullscreen-class modes put the game in a separate Space and ScreenCaptureKit can't deliver continuous frames from a background Space. Change it in TFT: Settings → Video → Window Mode.
+- The standalone Teamfight Tactics client (`/Applications/Teamfight Tactics.app`, bundle ID `com.riotgames.league.teamfighttactics`). TFT launched from the League of Legends client is not detected.
+- **TFT must run in Window mode** (not Fullscreen, not Borderless). Fullscreen-class modes put the game in a separate Space and ScreenCaptureKit can't deliver continuous frames from a background Space. Change it in TFT: Settings → Video → Window Mode (`FullscreenMode=2` in `~/Library/Application Support/Epic/TFT/Saved/Config/MacClient/GameUserSettings.ini`).
 - A stable code signing identity if you rebuild frequently — see below.
 
 ## Setup
@@ -86,7 +87,7 @@ tccutil reset Microphone com.ash1day.tftrecorder
 Click the video icon in the menu bar.
 
 - **Start / Stop Recording (⌘R)** — manual toggle
-- **Auto Record When TFT Launches** — on by default; the app watches the LoL GameClient process and records automatically from match start to match end
+- **Auto Record TFT Matches** — on by default; records automatically from joining a match to leaving it
 - **Launch at Login** — only shown when running from an .app bundle; toggles `SMAppService` registration
 - **Reveal in Finder** — highlights the current or last recording
 - **Recent Recordings** — submenu of the five newest `.mp4` files
@@ -102,21 +103,34 @@ tft-recorder list
     # list all on-screen windows
 
 tft-recorder record --seconds 10 --output ~/Movies/TFTRecorder/test.mp4
-    # headless one-shot recording targeting the LoL GameClient window
+    # headless one-shot recording targeting the TFT window
 
 tft-recorder record --match safari --seconds 5 --output /tmp/test.mp4
     # record any window matched by title/app substring (useful for testing without TFT)
+
+tft-recorder watch-log
+    # print the match begin/end edges the app reads from ~/Library/Logs/TFT/TFT.log
+tft-recorder watch-log --once ~/Library/Logs/TFT/TFT-backup-2026.12.04-15.19.17.log
+    # replay an old log once
+```
+
+To exercise the whole begin → record → end path without playing a match, point the app at a log you write yourself:
+
+```sh
+.build/debug/TFTRecorderApp -tftLogPath /tmp/fake/TFT.log -recordingsFolderPath /tmp/rec
+echo '… LogGlobalStatus: Browse Started Browse: "1.2.3.4:7000/Mode_Bootstrap/Bootstrap"' >> /tmp/fake/TFT.log   # starts recording
+echo '… LogGlobalStatus: Browse Started Browse: "/Mode_Bootstrap/Bootstrap?closed"' >> /tmp/fake/TFT.log        # stops and saves
 ```
 
 Invoke via the installed app (`/Applications/TFTRecorder.app/Contents/MacOS/TFTRecorder`) or the dev binary (`.build/debug/TFTRecorderApp`).
 
 ## How it works
 
-- **Process watch**: `NSWorkspace` launch/terminate notifications for bundle ID `com.riotgames.LeagueofLegends.GameClient` drive the recording state. GameClient only exists during a match, so its lifetime matches the match.
+- **Match detection**: the standalone client is one process that hosts the lobby and the match in the same window, so its lifetime says nothing about matches. Instead the app polls `~/Library/Logs/TFT/TFT.log` every 5 seconds. `Browse Started Browse: "<ip>:<port>/…"` (joining the game server) starts a match; a browse back to a local map (`"/Mode_Bootstrap/Bootstrap?closed"`) ends it. TFT moves the log to `TFT-backup-<time>.log` on every launch, so a new inode means a new log to read from the top. A client quit (`NSWorkspace` terminate) also ends the match. On launch the app reads the log so far, so it picks up a match that is already on.
 - **Capture**: `ScreenCaptureKit` with `SCContentFilter(display: including: [app])` — display capture filtered to the TFT application. Window-only filters stall in the background on macOS Tahoe; display + app filter keeps frames flowing.
 - **Cropping**: `SCStreamConfiguration.sourceRect` is set to the TFT window frame minus a 32 pt top offset to drop the macOS title bar.
 - **Encoding**: `AVAssetWriter` → H.264 High profile 16 Mbps + AAC 48 kHz stereo.
-- **Segment recovery**: if SCStream aborts mid-match (`-3817` "Stream was stopped by the system") and GameClient is still running, the ViewModel finalizes the current `.partN.mp4`, re-finds the window, and starts recording into `.partN+1.mp4` with locked dimensions. On stop, all parts are passthrough-concatenated into the final `.mp4`.
+- **Segment recovery**: if SCStream aborts mid-match (`-3817` "Stream was stopped by the system") and the match is still on, the ViewModel finalizes the current `.partN.mp4`, re-finds the window, and starts recording into `.partN+1.mp4` with locked dimensions. On stop, all parts are passthrough-concatenated into the final `.mp4`.
 
 ## Known limitations
 

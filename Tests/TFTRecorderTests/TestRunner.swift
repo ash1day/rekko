@@ -144,6 +144,8 @@ struct TestRunner {
             + URLFromCLIPathTests.tests
             + DiagnosticsFormatterTests.tests
             + MenuFormattingTests.tests
+            + TFTMatchLogTests.tests
+            + TFTLogReaderTests.tests
 
         // Optional substring filter for iterating on a single test. Usage:
         //   swift run TFTRecorderTests rotation

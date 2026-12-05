@@ -1,0 +1,156 @@
+import Foundation
+
+// The standalone TFT client (com.riotgames.league.teamfighttactics) is one
+// long-lived process that hosts the lobby and the match in the same window,
+// so its lifetime says nothing about whether a match is on. Its Unreal log
+// (~/Library/Logs/TFT/TFT.log) does: joining a match is a browse to the game
+// server, leaving it is a browse back to a local map.
+//
+//   Browse Started Browse: "151.106.247.19:7134/Mode_Bootstrap/Bootstrap?PlayerKey=…"  join
+//   Browse Started Browse: "/Mode_Bootstrap/Bootstrap?closed"                           leave
+//   Browse Started Browse: "/Game/Maps/Empty?GameModeName=Frontend19"                   lobby
+public enum TFTLogSignal: Equatable, Sendable {
+    case remoteBrowse
+    case localBrowse
+    // Header of a fresh TFT.log. TFT renames the previous log to
+    // TFT-backup-<time>.log on every launch.
+    case logOpened
+
+    public static func parse(_ line: String) -> TFTLogSignal? {
+        let unmarked = line.hasPrefix("\u{FEFF}") ? line.dropFirst() : Substring(line)
+        if unmarked.hasPrefix("Log file open") { return .logOpened }
+        guard let marker = line.range(of: "Browse Started Browse: \"") else { return nil }
+        return line[marker.upperBound...].hasPrefix("/") ? .localBrowse : .remoteBrowse
+    }
+}
+
+public enum MatchTransition: Equatable, Sendable {
+    case began
+    case ended
+}
+
+// Turns TFT.log lines into match begin/end edges. Reports only changes, so the
+// lobby browses that bracket every match never produce a second edge.
+public struct MatchTracker: Sendable {
+    public private(set) var inMatch = false
+
+    public init() {}
+
+    public mutating func feed(_ line: String) -> MatchTransition? {
+        switch TFTLogSignal.parse(line) {
+        case .remoteBrowse:
+            guard !inMatch else { return nil }
+            inMatch = true
+            return .began
+        case .localBrowse, .logOpened:
+            // A new log mid-match means TFT was relaunched; the old match never
+            // logged its ?closed browse.
+            guard inMatch else { return nil }
+            inMatch = false
+            return .ended
+        case nil:
+            return nil
+        }
+    }
+}
+
+// Splits the bytes appended to TFT.log into lines. A read can end mid-line
+// when TFT has only flushed part of it, so the tail waits for the next read.
+public struct LogLineBuffer: Sendable {
+    private var pending = Data()
+
+    public init() {}
+
+    public mutating func append(_ data: Data) -> [String] {
+        pending.append(data)
+        var lines: [String] = []
+        var lineStart = pending.startIndex
+        // Advance a cursor and drop the consumed prefix once at the end: removing
+        // each line as it is found re-copies the whole tail per line, which is
+        // quadratic on the first read of a 40 MB log.
+        while let newline = pending[lineStart...].firstIndex(of: UInt8(ascii: "\n")) {
+            lines.append(String(decoding: pending[lineStart..<newline], as: UTF8.self))
+            lineStart = pending.index(after: newline)
+        }
+        pending = Data(pending[lineStart...])
+        return lines
+    }
+}
+
+// Decides how to read TFT.log on each poll from its inode and size. TFT never
+// rewrites a log in place; a launch moves the old one aside, so a new inode
+// (or, defensively, a shorter file) means a new log to read from the top.
+public enum LogTail {
+    public struct Cursor: Equatable, Sendable {
+        public var inode: UInt64
+        public var offset: UInt64
+
+        public init(inode: UInt64, offset: UInt64) {
+            self.inode = inode
+            self.offset = offset
+        }
+    }
+
+    public enum Action: Equatable, Sendable {
+        case append(from: UInt64)
+        case reopen
+    }
+
+    // nil: nothing new to read.
+
+    public static func next(_ cursor: Cursor?, inode: UInt64, size: UInt64) -> Action? {
+        guard let cursor, cursor.inode == inode, size >= cursor.offset else { return .reopen }
+        return size > cursor.offset ? .append(from: cursor.offset) : nil
+    }
+}
+
+// Incremental reader over TFT.log: each poll reads what was appended since the
+// last one and returns the match edges it contains, in order. The first poll
+// reads the whole file, so `inMatch` afterwards says whether a match was
+// already on when we started watching.
+public struct TFTLogReader: Sendable {
+    public static let defaultURL = FileManager.default
+        .homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Logs/TFT/TFT.log")
+
+    public let url: URL
+    private var cursor: LogTail.Cursor?
+    private var buffer = LogLineBuffer()
+    private var tracker = MatchTracker()
+
+    public var inMatch: Bool { tracker.inMatch }
+
+    public init(url: URL = TFTLogReader.defaultURL) {
+        self.url = url
+    }
+
+    // A missing or unreadable log reports nothing; TFT creates it on launch.
+    public mutating func poll() -> [MatchTransition] {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return [] }
+        defer { try? handle.close() }
+
+        // fstat the handle rather than stat the path: if TFT rotates the log
+        // between the two, the inode and the bytes would come from different files.
+        var info = stat()
+        guard fstat(handle.fileDescriptor, &info) == 0 else { return [] }
+        let inode = UInt64(info.st_ino)
+        let size = UInt64(info.st_size)
+
+        let from: UInt64
+        switch LogTail.next(cursor, inode: inode, size: size) {
+        case nil:
+            return []
+        case .append(let offset):
+            from = offset
+        case .reopen:
+            from = 0
+            buffer = LogLineBuffer()
+        }
+
+        guard (try? handle.seek(toOffset: from)) != nil,
+              let data = try? handle.readToEnd()
+        else { return [] }
+        cursor = LogTail.Cursor(inode: inode, offset: from + UInt64(data.count))
+        return buffer.append(data).compactMap { tracker.feed($0) }
+    }
+}

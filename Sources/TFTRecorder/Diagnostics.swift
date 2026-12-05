@@ -30,7 +30,7 @@ final class Diagnostics {
     // Fires when the polled TFT window's capture state is invalidated — either
     // its frame moved/resized OR the underlying NSWindow was destroyed and the
     // windowID disappeared from SCShareableContent. Both happen on a
-    // fullscreen↔windowed toggle inside LoL: the client recreates the window
+    // fullscreen↔windowed toggle in the game: the client recreates the window
     // with a new windowID, so the old one is "gone" rather than "moved". The
     // view model wires this to a stop+startAuto cycle that re-discovers the
     // current window via WindowDiscovery.

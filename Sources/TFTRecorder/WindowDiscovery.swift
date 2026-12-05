@@ -25,17 +25,15 @@ struct CaptureTarget {
 }
 
 struct WindowDiscovery {
-    // GameClient briefly registers stub windows (zero-frame placeholders) during
-    // launch, before the actual game viewport is drawn. We must not pick one of
-    // those — the recorder downstream would compute a 0×0 sourceRect and crash
-    // AVAssetWriter. Anything smaller than 200×200 is unambiguously a stub or a
-    // dock/icon window, so reject it and let auto-record poll for the real one.
+    // Besides its game window, TFT owns several full-width 30 pt strips with no
+    // title (menu-bar-like stubs), and a window can be zero-sized for a moment
+    // while it is created. Picking one would give AVAssetWriter a degenerate
+    // size, so anything under 200×200 is skipped.
     static let minWindowSide: CGFloat = 200
 
     static func shareableContent() async throws -> SCShareableContent {
-        // onScreenWindowsOnly: false is required — TFT in fullscreen/borderless lives in
-        // its own Space and is filtered out when true. Verified empirically on macOS Tahoe
-        // with the GameClient (com.riotgames.LeagueofLegends.GameClient) window.
+        // onScreenWindowsOnly: false keeps a window that lives in another Space
+        // (fullscreen) or is momentarily off screen in the list.
         try await SCShareableContent.excludingDesktopWindows(
             false,
             onScreenWindowsOnly: false
@@ -47,12 +45,10 @@ struct WindowDiscovery {
         return content.windows.map(WindowInfo.init)
     }
 
-    static func findLoLTarget() async throws -> CaptureTarget {
+    static func findTFTTarget() async throws -> CaptureTarget {
         let content = try await shareableContent()
 
-        // GameClient is the in-match process. LeagueClient (launcher/lobby) is always present;
-        // we specifically want GameClient.
-        let bundleID = GameClientWatcher.gameClientBundleID
+        let bundleID = TFTClient.bundleID
         guard let app = content.applications.first(where: { $0.bundleIdentifier == bundleID }) else {
             throw WindowDiscoveryError.noMatchingApplication(query: bundleID)
         }
@@ -60,11 +56,9 @@ struct WindowDiscovery {
         let appWindows = content.windows
             .filter { $0.owningApplication?.processID == app.processID }
             .filter { $0.frame.width >= Self.minWindowSide && $0.frame.height >= Self.minWindowSide }
-        guard let largestWindow = appWindows.sorted(by: { ($0.frame.width * $0.frame.height) > ($1.frame.width * $1.frame.height) }).first else {
-            // GameClient process exists but has no usable window yet — either the
-            // game viewport isn't drawn (typical right after launch) or only stub
-            // windows are present. The auto-record path polls until this succeeds;
-            // we must NOT silently fall back to a stub window or whole-display capture.
+        guard let largestWindow = appWindows.max(by: { ($0.frame.width * $0.frame.height) < ($1.frame.width * $1.frame.height) }) else {
+            // Never fall back to a stub or to whole-display capture; the auto-record
+            // path polls until a real window shows up.
             throw WindowDiscoveryError.noMatchingWindow(query: bundleID)
         }
 

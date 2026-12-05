@@ -28,7 +28,8 @@ struct LockedDimensions: Equatable, Sendable {
 
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     // Empirically measured on macOS Tahoe — 28pt left a sliver, 32pt is clean.
-    // If the LoL client window chrome changes in a future macOS, re-measure.
+    // The standalone TFT client's window is 1920×1112 pt for a 1920×1080 game,
+    // so the same 32 pt applies. Re-measure if the window chrome changes.
     private static let titleBarHeightPoints: CGFloat = 32
 
     // Encoding parameters — tuned empirically on TFT gameplay. Raising bitrate noticeably
@@ -79,7 +80,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
     func start() async throws {
         let display = target.display
 
-        // Crop to the GameClient window's content area, excluding the macOS title bar.
+        // Crop to the TFT window's content area, excluding the macOS title bar.
         // SCWindow.frame is the whole window frame in points (top-left origin); shifting
         // the origin down by the title bar height and shrinking the height by the same
         // removes the title bar from the capture.
@@ -126,7 +127,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sen
         // Display+app filter keeps frames flowing regardless of Space.
         //
         // Audio scope follows the same filter: capturesAudio=true picks up only the
-        // filter's included applications, so the recording carries GameClient sound
+        // filter's included applications, so the recording carries TFT's sound
         // and nothing else — no Discord, no Spotify, no system alerts. If a mic or
         // system-wide audio is ever needed, add an AVCaptureDevice input separately
         // rather than widening this filter (which would also start recording the

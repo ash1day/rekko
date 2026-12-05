@@ -29,11 +29,11 @@ enum CLISubcommandsTests {
             try expectTrue(CLI.knownSubcommands.contains("-h"))
         },
 
-        TestCase(name: "the registry is exactly the two recording subcommands") {
+        TestCase(name: "the registry is exactly the recording subcommands") {
             // Round analysis moved to the tft-analyzer repo. If an
             // analyze/chapters/upload entry ever reappears here it means
             // the split leaked back in.
-            try expectEqual(Set(CLI.subcommands.map { $0.name }), Set(["list", "record"]))
+            try expectEqual(Set(CLI.subcommands.map { $0.name }), Set(["list", "record", "watch-log"]))
         },
 
         TestCase(name: "every subcommand has a non-empty summary") {

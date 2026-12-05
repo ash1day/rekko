@@ -10,14 +10,18 @@ final class RecorderViewModel: ObservableObject {
         case recording(startedAt: Date, outputURL: URL)
     }
 
-    // Auto-start polling: give TFT up to 60 seconds to draw its game window after the
-    // GameClient process launches. Bail silently if GameClient terminates before we see
-    // a window — that's the user cancelling out of match loading, not an error.
+    // Auto-start polling: the TFT window normally exists long before a match
+    // starts, but give it up to 60 seconds in case the client is still creating
+    // it. Bail silently if the match ends first.
     private static let autoStartTimeout: Duration = .seconds(60)
     private static let autoStartPollInterval: Duration = .milliseconds(500)
+    // How often TFT.log is checked for match edges. The browse to the game
+    // server comes 17–32 s before the match itself starts (InGame), so
+    // noticing it a few seconds late loses no gameplay; at the end it only
+    // adds a few seconds of the end-of-game screen.
+    private static let logPollInterval: Duration = .seconds(5)
 
     @Published private(set) var status: Status = .idle
-    @Published private(set) var elapsedSeconds: Int = 0
     @Published private(set) var lastError: String?
     @Published private(set) var lastRecordingURL: URL?
     @Published private(set) var recentRecordings: [URL] = []
@@ -50,12 +54,15 @@ final class RecorderViewModel: ObservableObject {
     private var suppressLaunchAtLoginWrite = false
     private var recorder: Recorder?
     private var session: RecordingSession?
-    private var tickTimer: Timer?
     // Guards handleWindowResize against re-entry while a stop+startAuto cycle is in
     // flight. Without this, a user dragging the window emits a frame change every
     // poll tick (~5s) and would queue up multiple restarts.
     private var resizeHandlingInFlight = false
-    private let watcher = GameClientWatcher()
+    private let clientWatcher = TFTClientWatcher()
+    private let matchWatcher = TFTMatchWatcher()
+    // Mirrors TFT.log: true from the browse to the game server until the browse
+    // back to a local map, or until the client quits.
+    private var matchInProgress = false
 
     // A single recording session that may span multiple segment files. A segment ends
     // whenever SCStream dies with "Stream was stopped by the system" (error -3817); the
@@ -79,7 +86,6 @@ final class RecorderViewModel: ObservableObject {
         self.autoRotationLimitGB = UserDefaults.standard.object(forKey: recordingsAutoRotationLimitGBKey)
             as? Int ?? recordingsAutoRotationDefaultLimitGB
         initializeLaunchAtLogin()
-        ScreenCapturePermission.ensureGranted()
         Notifier.requestAuthorizationIfNeeded()
         Diagnostics.shared.startGlobalObservers()
         AppLogger.info("app launched, autoRecord=\(self.autoRecord)")
@@ -93,15 +99,15 @@ final class RecorderViewModel: ObservableObject {
             deleteLegacyRaws(at: cleanupRoot)
         }
         scheduleRotationSweep()
-        watcher.onLaunch = { [weak self] in
-            guard let self, self.autoRecord, !self.isRecording else { return }
-            Task { @MainActor in await self.startAuto() }
-        }
-        watcher.onTerminate = { [weak self] in
-            guard let self, self.isRecording else { return }
+        clientWatcher.onTerminate = { [weak self] in
+            guard let self else { return }
+            AppLogger.info("TFT client terminated")
+            self.matchInProgress = false
+            guard self.isRecording else { return }
             Task { @MainActor in await self.stop() }
         }
-        watcher.start()
+        clientWatcher.start()
+        watchMatches()
 
         // SCStream locks sourceRect/dimensions at start, so a window resize/move
         // — or a fullscreen↔windowed toggle that destroys and recreates the
@@ -113,10 +119,43 @@ final class RecorderViewModel: ObservableObject {
         Diagnostics.shared.onPolledWindowInvalidated = { [weak self] in
             Task { @MainActor in await self?.handleWindowResize() }
         }
+    }
 
-        // Catch the case where GameClient is already running when the app launches.
-        if autoRecord && GameClientWatcher.isCurrentlyRunning() {
-            Task { @MainActor in await self.startAuto() }
+    // Polls TFT.log for the life of the app. The first poll reads the log so
+    // far, which catches a match that was already on when the app launched;
+    // its stale edges are not replayed.
+    private func watchMatches() {
+        let watcher = matchWatcher
+        Task { @MainActor [weak self] in
+            let initial = await watcher.poll()
+            guard let self else { return }
+            self.matchInProgress = initial.inMatch && TFTClient.isRunning()
+            AppLogger.info("watching TFT.log, inMatch=\(self.matchInProgress)")
+            if self.matchInProgress && self.autoRecord && !self.isRecording {
+                await self.startAuto()
+            }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.logPollInterval)
+                for edge in await watcher.poll().edges {
+                    await self.handleMatchEdge(edge)
+                }
+            }
+        }
+    }
+
+    private func handleMatchEdge(_ edge: MatchTransition) async {
+        AppLogger.info("match \(edge)")
+        switch edge {
+        case .began:
+            matchInProgress = true
+            if autoRecord && !isRecording {
+                await startAuto()
+            }
+        case .ended:
+            matchInProgress = false
+            if isRecording {
+                await stop()
+            }
         }
     }
 
@@ -131,28 +170,27 @@ final class RecorderViewModel: ObservableObject {
 
     private func start() async {
         do {
-            let target = try await WindowDiscovery.findLoLTarget()
+            let target = try await WindowDiscovery.findTFTTarget()
             try await startWith(target: target)
         } catch {
             reportError("\(error)")
         }
     }
 
-    // Auto-record path: poll SCShareableContent until the GameClient window appears,
-    // since NSWorkspace fires didLaunch before LoL has drawn any window.
+    // Auto-record path: poll SCShareableContent until the TFT window is usable.
     private func startAuto() async {
         lastError = nil
         let deadline = ContinuousClock.now + Self.autoStartTimeout
         while ContinuousClock.now < deadline {
             if isRecording { return }
-            // If the user quit GameClient before we found a window, bail silently —
-            // that's not an error, just a cancelled match load.
-            if !GameClientWatcher.isCurrentlyRunning() {
-                AppLogger.info("startAuto: GameClient terminated before window appeared, bailing")
+            // The match ended (or the client quit) before a window showed up:
+            // nothing to record, not an error.
+            if !matchInProgress {
+                AppLogger.info("startAuto: match ended before the window appeared, bailing")
                 return
             }
             do {
-                let target = try await WindowDiscovery.findLoLTarget()
+                let target = try await WindowDiscovery.findTFTTarget()
                 do {
                     try await startWith(target: target)
                     return
@@ -168,7 +206,7 @@ final class RecorderViewModel: ObservableObject {
             }
             try? await Task.sleep(for: Self.autoStartPollInterval)
         }
-        reportError("GameClient window never appeared after \(Self.autoStartTimeout)")
+        reportError("TFT window never appeared after \(Self.autoStartTimeout)")
     }
 
     private func startWith(target: CaptureTarget) async throws {
@@ -198,20 +236,17 @@ final class RecorderViewModel: ObservableObject {
             dimensions: dims
         )
         self.status = .recording(startedAt: Date(), outputURL: originalURL)
-        self.elapsedSeconds = 0
         self.lastError = nil
         AppLogger.info("recording started: \(part1URL.path) → \(originalURL.lastPathComponent) (dims=\(dims.width)x\(dims.height))")
         Diagnostics.shared.startRecordingProbes(
             initialFrame: target.window.frame,
             windowID: target.window.windowID
         )
-        startTicking()
     }
 
-    // SCStream posted didStopWithError. If GameClient is still running the game is
-    // still in progress — finalize the current part, find the window again, and
-    // restart into part N+1 with the original segment's dimensions so the pieces can
-    // later be passthrough-concatenated. Only fall through to a full stop when the
+    // SCStream posted didStopWithError. If the match is still on, finalize the current
+    // part, find the window again, and restart into part N+1 with the original
+    // segment's dimensions so the pieces can later be passthrough-concatenated. Only fall through to a full stop when the
     // game has genuinely ended or restart itself fails.
     private func handleStreamFailure(_ error: Error) async {
         let snapshot = Diagnostics.snapshot(
@@ -220,7 +255,7 @@ final class RecorderViewModel: ObservableObject {
         )
         AppLogger.error("stream stopped with error:\n\(snapshot)")
 
-        guard GameClientWatcher.isCurrentlyRunning(),
+        guard matchInProgress,
               var session = session,
               let currentRecorder = recorder else {
             reportError("stream failed: \(error.localizedDescription)")
@@ -244,7 +279,7 @@ final class RecorderViewModel: ObservableObject {
         let nextURL = Self.partURL(for: session.originalURL, index: nextIndex)
 
         do {
-            let target = try await WindowDiscovery.findLoLTarget()
+            let target = try await WindowDiscovery.findTFTTarget()
             let r = Recorder(
                 target: target,
                 outputURL: nextURL,
@@ -257,10 +292,11 @@ final class RecorderViewModel: ObservableObject {
             }
             try await r.start()
 
-            // Race guard: between the awaits above, GameClient's terminate notification
-            // could have fired and torn the session down via stop(). Writing back a
-            // stale session would resurrect a recording that's already been finalized,
-            // so detect it by seeing status flip to .idle and abandon the new recorder.
+            // Race guard: between the awaits above, a match-end edge or the client's
+            // terminate notification could have torn the session down via stop().
+            // Writing back a stale session would resurrect a recording that's already
+            // been finalized, so detect it by seeing status flip to .idle and abandon
+            // the new recorder.
             if case .idle = self.status {
                 AppLogger.info("restart abandoned: session already finalized during restart")
                 try? await r.stop()
@@ -275,7 +311,7 @@ final class RecorderViewModel: ObservableObject {
             AppLogger.info("recording resumed (segment \(nextIndex)): \(nextURL.path)")
         } catch {
             AppLogger.error("segment \(nextIndex) restart failed: \(error.localizedDescription)")
-            // Same race as above — if onTerminate already finalized the session, don't
+            // Same race as above — if the match end already finalized the session, don't
             // trigger a second finalize attempt (parts would be missing from disk).
             if case .idle = self.status {
                 return
@@ -299,10 +335,9 @@ final class RecorderViewModel: ObservableObject {
 
         AppLogger.info("window frame change detected; finalizing session and starting fresh")
         await stop()
-        // GameClient may have terminated during stop's await chain (e.g., the
-        // user quit instead of just resizing). The terminate watcher would
-        // already have run; don't kick off a new auto-start in that case.
-        guard GameClientWatcher.isCurrentlyRunning() else { return }
+        // The match may have ended during stop's await chain (e.g., the user
+        // quit instead of just resizing); don't kick off a new auto-start then.
+        guard matchInProgress else { return }
         await startAuto()
     }
 
@@ -319,7 +354,6 @@ final class RecorderViewModel: ObservableObject {
         recorder = nil
         session = nil
         status = .idle
-        stopTicking()
 
         if let s = finishingSession {
             await finalizeSession(s)
@@ -387,25 +421,6 @@ final class RecorderViewModel: ObservableObject {
         lastError = message
         AppLogger.error(message)
         Notifier.postFailure(title: "TFT Recorder", body: message)
-    }
-
-    private func startTicking() {
-        stopTicking()
-        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                guard let self else { return }
-                if case let .recording(startedAt, _) = self.status {
-                    self.elapsedSeconds = Int(Date().timeIntervalSince(startedAt))
-                }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        tickTimer = timer
-    }
-
-    private func stopTicking() {
-        tickTimer?.invalidate()
-        tickTimer = nil
     }
 
     private func nextOutputURL() -> URL {
@@ -495,8 +510,13 @@ final class RecorderViewModel: ObservableObject {
 }
 
 final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
+    @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Not in RecorderViewModel.init: SwiftUI builds the @StateObject in the
+        // middle of a view-graph update, and the permission alert's modal run
+        // loop re-enters that update and trips an AttributeGraph precondition.
+        ScreenCapturePermission.ensureGranted()
     }
 }
 
@@ -530,7 +550,7 @@ struct MenuContent: View {
         }
         .keyboardShortcut("r")
 
-        Toggle("Auto Record When TFT Launches", isOn: $viewModel.autoRecord)
+        Toggle("Auto Record TFT Matches", isOn: $viewModel.autoRecord)
 
         if viewModel.launchAtLoginAvailable {
             Toggle("Launch at Login", isOn: $viewModel.launchAtLogin)
@@ -546,12 +566,11 @@ struct MenuContent: View {
         }
 
         if !viewModel.recentRecordings.isEmpty {
+            // Clicking a file reveals it in Finder.
             Menu("Recent Recordings") {
                 ForEach(viewModel.recentRecordings, id: \.self) { url in
-                    Menu(url.lastPathComponent) {
-                        Button("Reveal in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting([url])
-                        }
+                    Button(url.lastPathComponent) {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                 }
             }
@@ -601,8 +620,11 @@ struct MenuContent: View {
         switch viewModel.status {
         case .idle:
             Text("Idle")
-        case .recording:
-            Text("Recording \(formatElapsed(viewModel.elapsedSeconds))")
+        case let .recording(startedAt, _):
+            // Computed when the menu is built, which happens each time it opens.
+            // No live ticking: republishing every second rebuilds the open menu
+            // and closes whatever submenu the pointer is in.
+            Text("Recording \(formatElapsed(Int(Date().timeIntervalSince(startedAt))))")
         }
     }
 

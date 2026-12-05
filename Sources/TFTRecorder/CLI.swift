@@ -68,6 +68,11 @@ public enum CLI {
             summary: "Headless one-shot recording.\n  Flags: [--seconds N] [--output PATH] [--match QUERY]\n  Defaults: --seconds 10, --output ~/Movies/TFTRecorder/test.mp4",
             run: { try await runRecord($0) }
         ),
+        Subcommand(
+            name: "watch-log",
+            summary: "Print the match begin/end edges the app reads from TFT.log.\n  Flags: [--once] [PATH]\n  Defaults: ~/Library/Logs/TFT/TFT.log, keeps following until Ctrl-C",
+            run: { try await runWatchLog($0) }
+        ),
     ]
 
     public static let knownSubcommands: Set<String> = {
@@ -135,6 +140,21 @@ public enum CLI {
         }
     }
 
+    static func runWatchLog(_ args: [String]) async throws {
+        let once = args.contains("--once")
+        let path = args.first { !$0.hasPrefix("--") }
+        var reader = TFTLogReader(url: path.map(URL.fromCLIPath) ?? TFTLogReader.defaultURL)
+        print("reading \(reader.url.path)")
+        while true {
+            for edge in reader.poll() {
+                print("\(DateFormatter.fileStamp.string(from: Date())) \(edge)")
+            }
+            if once { break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        print("in match: \(reader.inMatch)")
+    }
+
     public static func parseRecordArgs(_ args: [String]) -> RecordArgs {
         var parsed = RecordArgs.defaults()
         var i = 0
@@ -181,7 +201,7 @@ public enum CLI {
             }
             target = CaptureTarget(display: display, application: app, window: window)
         } else {
-            target = try await WindowDiscovery.findLoLTarget()
+            target = try await WindowDiscovery.findTFTTarget()
         }
 
         AppLogger.consoleInfo("capturing: \(target.application.applicationName) on display \(target.display.width)x\(target.display.height)")
