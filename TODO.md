@@ -144,11 +144,11 @@
 - [x] README にスクリーンショット（メニュー・セットアップ・設定）を載せる
   - 対応: 英語の UI をウィンドウだけ撮って `docs/images/` に置いた（ゲームの画面は映していない）。「保存」タブはホームのパスが映るので載せていない。名前を変えたら撮り直す
 - [x] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。テストの中で合成した映像を作るようにして、動画ファイルは消した
-  - 要ユーザー: push 済みのコミット（`70eaa7b`）にはまだ残っている。公開前に履歴から消すか（`git filter-repo` と force push）、新しいリポジトリとして公開するかを決める
+  - 対応: 2026-12-06 に `git filter-repo` で全履歴からも消した。最初のコミットのメッセージにあった `Claude-Session:` の行も消した。書き換えたのは手元の履歴だけで、元の private リポジトリは `ash1day/tft-recorder-old` に改名して残し、新しく作った `ash1day/tft-recorder`（private）に push した
 - [x] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
   - 確認: このリポジトリには `user.email` が設定してあり、2026-12-05 時点の全コミットが同じ 1 つのアドレス（個人の Gmail）で作られている
-  - 要ユーザー: 公開すると、そのアドレスがコミット履歴から誰でも見える。避けるなら、公開前に GitHub の noreply アドレス（`<id>+<user>@users.noreply.github.com`）へ書き換える。書き換えは stage1.mp4 の履歴の片づけと一緒にやると force push が 1 回で済む
-- [ ] 要ユーザー: リポジトリを公開する。その前に、上の stage1.mp4 の履歴と author メールを片づけ、名前を決める
+  - 決定（2026-12-06）: Gmail のまま公開する
+- [ ] 要ユーザー: リポジトリを public に切り替える（`gh repo edit ash1day/tft-recorder --visibility public --accept-visibility-change-consequences`）。履歴の片づけと push は済んでいる。名前は今のままで一旦公開し、アプリの名前は最初のリリースまでに決める
 - [x] README の `tccutil reset Microphone` を消す（マイクは使っていない）
 
 ## 7. 公開前の Fable のレビュー（2026-12-05、2 回目）
