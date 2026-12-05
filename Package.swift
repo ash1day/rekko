@@ -24,15 +24,7 @@ let package = Package(
         .testTarget(
             name: "TFTRecorderTests",
             dependencies: ["TFTRecorder"],
-            path: "Tests/TFTRecorderTests",
-            resources: [
-                // The only fixture this repo needs: ConcatenatorTests joins two
-                // copies of this clip and asserts the result is double the
-                // duration. Passthrough concat requires every part to share
-                // codec + dimensions, so reusing one real clip is cheaper than
-                // hand-building a second video.
-                .copy("Fixtures/stage1.mp4"),
-            ]
+            path: "Tests/TFTRecorderTests"
         ),
     ]
 )
