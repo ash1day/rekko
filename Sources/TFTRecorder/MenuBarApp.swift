@@ -112,7 +112,7 @@ final class RecorderViewModel: ObservableObject {
         logProblem = problem
         guard let problem else { return }
         AppLogger.error("TFT.log problem: \(problem)")
-        Notifier.postFailure(title: "TFT Recorder", body: problem.message)
+        Notifier.postFailure(title: AppIdentity.name, body: problem.message)
     }
 
     private func tick() {
@@ -132,7 +132,7 @@ final class RecorderViewModel: ObservableObject {
         }
         if let problem = new.lastError, problem != old.lastError {
             AppLogger.error("recorder problem: \(problem)")
-            Notifier.postFailure(title: "TFT Recorder", body: problem.message)
+            Notifier.postFailure(title: AppIdentity.name, body: problem.message)
         }
         if new.lastRecording != old.lastRecording {
             refreshRecentRecordings()
@@ -172,7 +172,7 @@ final class RecorderViewModel: ObservableObject {
                 AppLogger.info("recovering an interrupted recording: \(session.originalURL.lastPathComponent)")
                 if case .saved(let url) = await backend.finalize(session) {
                     Notifier.postSuccess(
-                        title: "TFT Recorder",
+                        title: AppIdentity.name,
                         body: "Saved \(url.lastPathComponent), which was interrupted before it finished."
                     )
                 }
@@ -304,8 +304,15 @@ extension RecorderProblem {
 
 @MainActor
 final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
-    let viewModel = RecorderViewModel()
+    let viewModel: RecorderViewModel
     private var signalSource: DispatchSourceSignal?
+
+    override init() {
+        // Before the view model reads the recordings folder.
+        PreferencesMigration.runOnce()
+        viewModel = RecorderViewModel()
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)

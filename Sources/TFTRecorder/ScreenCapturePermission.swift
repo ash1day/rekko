@@ -23,9 +23,9 @@ enum ScreenCapturePermission {
         let alert = NSAlert()
         alert.messageText = "Screen Recording permission required"
         alert.informativeText = """
-            TFTRecorder needs permission to record the screen to capture the game.
+            \(AppIdentity.name) needs permission to record the screen to capture the game.
 
-            Turn it on in System Settings → Privacy & Security → Screen & System Audio Recording, then open TFTRecorder again.
+            Turn it on in System Settings → Privacy & Security → Screen & System Audio Recording, then open \(AppIdentity.name) again.
             """
         // A menu bar app is never active on its own; without this the alert
         // opens behind whatever window has focus.

@@ -1,4 +1,5 @@
-APP_NAME := TFTRecorder
+APP_NAME := TFT Screen Recorder
+BUNDLE_EXECUTABLE := TFTScreenRecorder
 EXECUTABLE := TFTRecorderApp
 DIST_DIR := dist
 APP_BUNDLE := $(DIST_DIR)/$(APP_NAME).app
@@ -34,21 +35,23 @@ SWIFT_TEST_FLAGS := $(if $(wildcard $(TESTING_PLUGINS)),-Xswiftc -plugin-path -X
 test:
 	swift test $(SWIFT_TEST_FLAGS)
 
+# The bundle holds one executable and no nested code, so it is signed as a
+# whole without --deep.
 app: release
-	rm -rf $(APP_BUNDLE)
-	mkdir -p $(MACOS_DIR)
-	cp $(RELEASE_BIN) $(MACOS_DIR)/$(APP_NAME)
-	cp $(PLIST_SRC) $(CONTENTS)/Info.plist
-	codesign --force --deep --sign "$(SIGNING_IDENTITY)" $(APP_BUNDLE)
+	rm -rf "$(APP_BUNDLE)"
+	mkdir -p "$(MACOS_DIR)"
+	cp $(RELEASE_BIN) "$(MACOS_DIR)/$(BUNDLE_EXECUTABLE)"
+	cp $(PLIST_SRC) "$(CONTENTS)/Info.plist"
+	codesign --force --sign "$(SIGNING_IDENTITY)" "$(APP_BUNDLE)"
 	@echo "Built $(APP_BUNDLE)"
 
 install: app
-	rm -rf /Applications/$(APP_NAME).app
-	cp -R $(APP_BUNDLE) /Applications/
+	rm -rf "/Applications/$(APP_NAME).app"
+	cp -R "$(APP_BUNDLE)" /Applications/
 	@echo "Installed to /Applications/$(APP_NAME).app"
 
 run: app
-	open $(APP_BUNDLE)
+	open "$(APP_BUNDLE)"
 
 clean:
 	swift package clean

@@ -27,9 +27,16 @@ public func recordingsRoot() -> URL {
 }
 
 public func defaultRecordingsRoot() -> URL {
-    let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
+    moviesFolder().appendingPathComponent(AppIdentity.folderName)
+}
+
+func legacyDefaultRecordingsRoot() -> URL {
+    moviesFolder().appendingPathComponent(AppIdentity.legacyFolderName)
+}
+
+private func moviesFolder() -> URL {
+    FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
         ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Movies")
-    return movies.appendingPathComponent("TFTRecorder")
 }
 
 public func defaultOutputURL(filename: String) -> URL {

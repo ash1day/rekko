@@ -1,18 +1,20 @@
 import Foundation
 import Testing
-import TFTRecorder
+@testable import TFTRecorder
 
 struct PathsTests {
-    @Test("recordingsRoot ends in Movies/TFTRecorder") func recordingsRootEndsInMoviesTFTRecorder() {
+    @Test("the default recordings folder is in Movies, named after the app") func theDefaultRecordingsFolderIsInMoviesNamedAfterTheApp() {
         let root = recordingsRoot()
-        #expect(root.lastPathComponent == "TFTRecorder")
+        #expect(root.lastPathComponent == AppIdentity.name)
         #expect(root.deletingLastPathComponent().lastPathComponent == "Movies")
     }
 
     @Test("defaultOutputURL appends filename to recordingsRoot") func defaultOutputURLAppendsFilenameToRecordingsRoot() {
         let url = defaultOutputURL(filename: "foo.mp4")
         #expect(url.lastPathComponent == "foo.mp4")
-        #expect(url.deletingLastPathComponent() == recordingsRoot())
+        // Paths, not URLs: appendingPathComponent adds a trailing slash only
+        // when the folder exists on disk.
+        #expect(url.deletingLastPathComponent().path == recordingsRoot().path)
     }
 
     @Test("Array.safe returns nil when out of bounds") func arraySafeReturnsNilWhenOutOfBounds() {

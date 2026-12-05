@@ -3,7 +3,7 @@ import os
 
 public enum AppLogger {
     static let defaultFileURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Logs/TFTRecorder/recorder.log")
+        .appendingPathComponent("Logs/\(AppIdentity.folderName)/recorder.log")
 
     // nil until the executable turns file logging on, so the test process never
     // appends to the user's log.
@@ -18,7 +18,7 @@ public enum AppLogger {
     }
 
     private static let queue = DispatchQueue(label: "tft.recorder.logger")
-    private static let system = Logger(subsystem: "com.ash1day.tftrecorder", category: "app")
+    private static let system = Logger(subsystem: AppIdentity.bundleID, category: "app")
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"

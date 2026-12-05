@@ -97,9 +97,10 @@
 
 ### 名前の変更に伴う作業
 
-- [ ] bundle ID（今は `com.ash1day.tftrecorder`）、実行ファイル名、`CFBundleDisplayName`、Logger の subsystem を新しい名前にする
-- [ ] ログのフォルダ（`~/Library/Logs/TFTRecorder`）と既定の保存先（`~/Movies/TFTRecorder`）を新しい名前にする
-- [ ] 既存の設定（UserDefaults の保存先・自動削除など）を新しい bundle ID に移す。録画権限は付け直しになる
+- [x] bundle ID（今は `com.ash1day.tftrecorder`）、実行ファイル名、`CFBundleDisplayName`、Logger の subsystem を新しい名前にする
+- [x] ログのフォルダ（`~/Library/Logs/TFTRecorder`）と既定の保存先（`~/Movies/TFTRecorder`）を新しい名前にする
+- [x] 既存の設定（UserDefaults の保存先・自動削除など）を新しい bundle ID に移す。録画権限は付け直しになる
+  - 対応: 名前は `AppIdentity.swift`・`Resources/Info.plist`・`Makefile` の `APP_NAME` の 3 か所（テストでそろっていることを確かめる）。初回の起動で古い bundle ID の設定を引き継ぎ、既定の保存先 `~/Movies/TFTRecorder` があればそこを使い続ける。ログイン時の起動は新しいアプリで入れ直しになる
 
 ### 配布
 
@@ -108,7 +109,7 @@
 - [ ] 自動アップデート（Sparkle など）を入れるか決める
 - [ ] GitHub Actions の macOS ランナーで、ビルド・テスト・署名・公証・リリースを自動化する
 - [ ] バージョン番号の付け方を決める（今は `0.1.0` 固定）
-- [ ] `Makefile` の `codesign --deep` を見直す
+- [x] `Makefile` の `codesign --deep` を見直す。中に別のコードを含まないので `--deep` は外した
 
 ### 他人が使える状態にする
 

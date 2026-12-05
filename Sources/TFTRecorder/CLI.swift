@@ -59,7 +59,7 @@ public enum CLI {
         ),
         Subcommand(
             name: "record",
-            summary: "Headless one-shot recording.\n  Flags: [--seconds N] [--output PATH] [--match QUERY]\n  Defaults: --seconds 10, --output ~/Movies/TFTRecorder/test.mp4",
+            summary: "Headless one-shot recording.\n  Flags: [--seconds N] [--output PATH] [--match QUERY]\n  Defaults: --seconds 10, --output <recordings folder>/test.mp4",
             run: { try await runRecord($0) }
         ),
         Subcommand(
@@ -112,7 +112,7 @@ public enum CLI {
     // Pretty-print the help page from the registry.
     static func printUsage() {
         var lines: [String] = [
-            "TFTRecorder",
+            AppIdentity.name,
             "",
             "USAGE:",
             "  tft-recorder",
