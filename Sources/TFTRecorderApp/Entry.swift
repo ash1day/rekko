@@ -7,10 +7,11 @@ struct Entry {
         AppLogger.enableFileLogging()
         let args = Array(CommandLine.arguments.dropFirst())
 
-        // CLI subcommands run then exit. The menu bar app is the default when launched
-        // with no arguments (or via Finder/Login Items) — App.main() blocks via
-        // NSApplicationMain and runs the main runloop.
-        if let first = args.first, CLI.knownSubcommands.contains(first) {
+        // CLI subcommands run then exit; a mistyped one prints usage. The menu
+        // bar app is the default when launched with no arguments (or via
+        // Finder/Login Items) — App.main() blocks via NSApplicationMain and runs
+        // the main runloop.
+        if CLI.handles(args) {
             await CLI.run(args)
             return
         }

@@ -75,6 +75,14 @@ public enum CLI {
         return names
     }()
 
+    // Whether the arguments are for the CLI rather than the menu bar app. A
+    // leading dash is a defaults override for the app (`-tftLogPath …`) or
+    // one macOS adds on launch; any other word is a subcommand, known or not.
+    public static func handles(_ args: [String]) -> Bool {
+        guard let first = args.first else { return false }
+        return knownSubcommands.contains(first) || !first.hasPrefix("-")
+    }
+
     public static func run(_ args: [String]) async {
         do {
             let first = args.first

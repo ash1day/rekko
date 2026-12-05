@@ -35,4 +35,14 @@ struct CLISubcommandsTests {
             #expect(!cmd.summary.isEmpty, "subcommand \(cmd.name) missing summary")
         }
     }
+
+    @Test("a mistyped subcommand goes to the CLI, which prints usage, not a second app")
+    func aMistypedSubcommandGoesToTheCLI() {
+        #expect(CLI.handles(["recrod"]))
+    }
+
+    @Test("defaults overrides and no arguments launch the app") func defaultsOverridesAndNoArgumentsLaunchTheApp() {
+        #expect(!CLI.handles([]))
+        #expect(!CLI.handles(["-tftLogPath", "/tmp/fake.log"]))
+    }
 }
