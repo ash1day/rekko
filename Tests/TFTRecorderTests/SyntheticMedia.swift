@@ -80,25 +80,33 @@ enum SyntheticMedia {
         try await writer.finish()
     }
 
-    // Appends `seconds` of video and audio, interleaved like a live source.
+    // Appends `seconds` of video and audio, interleaved like a live source but
+    // faster. A sample the encoder is not ready for is handed over again until
+    // it lands, so the clip comes out whole however busy the machine is;
+    // `retry: false` leaves it dropped, as a live source must.
     static func feed(
         _ writer: SegmentWriter, seconds: Int, width: Int = 320, height: Int = 180,
-        pace: Duration = .milliseconds(2)
+        pace: Duration = .milliseconds(2), retry: Bool = true
     ) async throws {
         let frames = seconds * Int(frameRate)
         let chunks = seconds * sampleRate / audioChunkFrames
         var chunk = 0
         for frame in 0..<frames {
             let time = CMTime(value: CMTimeValue(frame), timescale: frameRate)
-            _ = try writer.appendVideo(videoFrame(width: width, height: height, at: time))
+            let video = videoFrame(width: width, height: height, at: time)
+            try await land(retry) { try writer.appendVideo(video) }
             while chunk < chunks, Double(chunk * audioChunkFrames) / Double(sampleRate) <= time.seconds {
-                let audioTime = CMTime(value: CMTimeValue(chunk * audioChunkFrames), timescale: CMTimeScale(sampleRate))
-                _ = try writer.appendAudio(audioChunk(at: audioTime))
+                let audio = audioChunk(at: CMTime(value: CMTimeValue(chunk * audioChunkFrames), timescale: CMTimeScale(sampleRate)))
+                try await land(retry) { try writer.appendAudio(audio) }
                 chunk += 1
             }
-            // appendImmediately drops what the encoder is not ready for; pace
-            // like a live source so every frame lands.
             try await Task.sleep(for: pace)
+        }
+    }
+
+    private static func land(_ retry: Bool, _ append: () throws -> Bool) async throws {
+        while try !append(), retry {
+            try await Task.sleep(for: .milliseconds(1))
         }
     }
 

@@ -40,7 +40,7 @@ struct SegmentWriterTests {
         let url = dir.url.appendingPathComponent("clip.mov")
         let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: 1920, height: 1080))
 
-        try await SyntheticMedia.feed(writer, seconds: 2, width: 1920, height: 1080, pace: .zero)
+        try await SyntheticMedia.feed(writer, seconds: 2, width: 1920, height: 1080, pace: .zero, retry: false)
         try await writer.finish()
 
         let kept = try await SyntheticMedia.videoSampleCount(in: url)
