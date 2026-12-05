@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 import TFTRecorder
 
 // Lines copied from ~/Library/Logs/TFT/TFT.log (standalone TFT client, 2026-12).
@@ -14,114 +15,110 @@ private enum Line {
     static let logOpened = "\u{FEFF}Log file open, 12/05/26 13:47:19"
 }
 
-enum TFTMatchLogTests {
-    static let tests: [TestCase] = [
-        TestCase(name: "TFTLogSignal parses a browse to a game server as remoteBrowse") {
-            try expectEqual(TFTLogSignal.parse(Line.remoteBrowse), .remoteBrowse)
-        },
-        TestCase(name: "TFTLogSignal parses a browse to a local map as localBrowse") {
-            try expectEqual(TFTLogSignal.parse(Line.leaveMatch), .localBrowse)
-        },
-        TestCase(name: "TFTLogSignal ignores the LogNet echo and other lines") {
-            try expectNil(TFTLogSignal.parse(Line.netEcho))
-            try expectNil(TFTLogSignal.parse(Line.inGame))
-        },
-        TestCase(name: "TFTLogSignal parses the BOM-prefixed header as logOpened") {
-            try expectEqual(TFTLogSignal.parse(Line.logOpened), .logOpened)
-        },
+struct TFTMatchLogTests {
+    @Test("TFTLogSignal parses a browse to a game server as remoteBrowse") func tFTLogSignalParsesABrowseToAGameServerAsRemoteBrowse() {
+        #expect(TFTLogSignal.parse(Line.remoteBrowse) == .remoteBrowse)
+    }
+    @Test("TFTLogSignal parses a browse to a local map as localBrowse") func tFTLogSignalParsesABrowseToALocalMapAsLocalBrowse() {
+        #expect(TFTLogSignal.parse(Line.leaveMatch) == .localBrowse)
+    }
+    @Test("TFTLogSignal ignores the LogNet echo and other lines") func tFTLogSignalIgnoresTheLogNetEchoAndOtherLines() {
+        #expect(TFTLogSignal.parse(Line.netEcho) == nil)
+        #expect(TFTLogSignal.parse(Line.inGame) == nil)
+    }
+    @Test("TFTLogSignal parses the BOM-prefixed header as logOpened") func tFTLogSignalParsesTheBOMPrefixedHeaderAsLogOpened() {
+        #expect(TFTLogSignal.parse(Line.logOpened) == .logOpened)
+    }
 
-        TestCase(name: "MatchTracker begins a match on a browse to a game server") {
-            var tracker = MatchTracker()
-            try expectEqual(tracker.feed(Line.remoteBrowse), .began)
-            try expectTrue(tracker.inMatch)
-        },
-        TestCase(name: "MatchTracker ends a match on a browse back to a local map") {
-            var tracker = MatchTracker()
-            _ = tracker.feed(Line.remoteBrowse)
-            try expectEqual(tracker.feed(Line.leaveMatch), .ended)
-            try expectTrue(!tracker.inMatch)
-        },
-        TestCase(name: "MatchTracker ignores local browses outside a match") {
-            // Launch goes Bootstrap -> Frontend; leaving a match goes ?closed -> Frontend.
-            // Neither Frontend hop may report a second end.
-            var tracker = MatchTracker()
-            try expectNil(tracker.feed(Line.toFrontend))
-            _ = tracker.feed(Line.remoteBrowse)
-            _ = tracker.feed(Line.leaveMatch)
-            try expectNil(tracker.feed(Line.toFrontend))
-        },
-        TestCase(name: "MatchTracker does not begin twice while already in a match") {
-            var tracker = MatchTracker()
-            _ = tracker.feed(Line.remoteBrowse)
-            try expectNil(tracker.feed(Line.remoteBrowse))
-            try expectTrue(tracker.inMatch)
-        },
-        TestCase(name: "MatchTracker ends a match when a new log file starts") {
-            // TFT crashed or was quit mid-match and has been relaunched: the old
-            // match never logged its ?closed browse.
-            var tracker = MatchTracker()
-            _ = tracker.feed(Line.remoteBrowse)
-            try expectEqual(tracker.feed(Line.logOpened), .ended)
-            try expectTrue(!tracker.inMatch)
-        },
+    @Test("MatchTracker begins a match on a browse to a game server") func matchTrackerBeginsAMatchOnABrowseToAGameServer() {
+        var tracker = MatchTracker()
+        #expect(tracker.feed(Line.remoteBrowse) == .began)
+        #expect(tracker.inMatch)
+    }
+    @Test("MatchTracker ends a match on a browse back to a local map") func matchTrackerEndsAMatchOnABrowseBackToALocalMap() {
+        var tracker = MatchTracker()
+        _ = tracker.feed(Line.remoteBrowse)
+        #expect(tracker.feed(Line.leaveMatch) == .ended)
+        #expect(!tracker.inMatch)
+    }
+    @Test("MatchTracker ignores local browses outside a match") func matchTrackerIgnoresLocalBrowsesOutsideAMatch() {
+        // Launch goes Bootstrap -> Frontend; leaving a match goes ?closed -> Frontend.
+        // Neither Frontend hop may report a second end.
+        var tracker = MatchTracker()
+        #expect(tracker.feed(Line.toFrontend) == nil)
+        _ = tracker.feed(Line.remoteBrowse)
+        _ = tracker.feed(Line.leaveMatch)
+        #expect(tracker.feed(Line.toFrontend) == nil)
+    }
+    @Test("MatchTracker does not begin twice while already in a match") func matchTrackerDoesNotBeginTwiceWhileAlreadyInAMatch() {
+        var tracker = MatchTracker()
+        _ = tracker.feed(Line.remoteBrowse)
+        #expect(tracker.feed(Line.remoteBrowse) == nil)
+        #expect(tracker.inMatch)
+    }
+    @Test("MatchTracker ends a match when a new log file starts") func matchTrackerEndsAMatchWhenANewLogFileStarts() {
+        // TFT crashed or was quit mid-match and has been relaunched: the old
+        // match never logged its ?closed browse.
+        var tracker = MatchTracker()
+        _ = tracker.feed(Line.remoteBrowse)
+        #expect(tracker.feed(Line.logOpened) == .ended)
+        #expect(!tracker.inMatch)
+    }
 
-        TestCase(name: "LogLineBuffer holds a partial line until its newline arrives") {
-            // The tailer reads whatever bytes TFT has flushed, which can stop mid-line.
-            var buffer = LogLineBuffer()
-            try expectEqual(buffer.append(Data("first\nsec".utf8)), ["first"])
-            try expectEqual(buffer.append(Data("ond\n".utf8)), ["second"])
-        },
+    @Test("LogLineBuffer holds a partial line until its newline arrives") func logLineBufferHoldsAPartialLineUntilItsNewlineArrives() {
+        // The tailer reads whatever bytes TFT has flushed, which can stop mid-line.
+        var buffer = LogLineBuffer()
+        #expect(buffer.append(Data("first\nsec".utf8)) == ["first"])
+        #expect(buffer.append(Data("ond\n".utf8)) == ["second"])
+    }
 
-        TestCase(name: "LogTail reads the appended bytes when the same file grew") {
-            let cursor = LogTail.Cursor(inode: 7, offset: 100)
-            try expectEqual(LogTail.next(cursor, inode: 7, size: 150), .append(from: 100))
-        },
-        TestCase(name: "LogTail rereads from the top when TFT.log is a new file") {
-            // TFT renames the old log to TFT-backup-*.log on launch and starts a new
-            // TFT.log, which may already be larger than the old offset.
-            let cursor = LogTail.Cursor(inode: 7, offset: 100)
-            try expectEqual(LogTail.next(cursor, inode: 8, size: 500), .reopen)
-            try expectEqual(LogTail.next(nil, inode: 8, size: 500), .reopen)
-        },
-        TestCase(name: "LogTail rereads from the top when the same file shrank") {
-            let cursor = LogTail.Cursor(inode: 7, offset: 100)
-            try expectEqual(LogTail.next(cursor, inode: 7, size: 40), .reopen)
-        },
-        TestCase(name: "LogTail does nothing when the file has not grown") {
-            let cursor = LogTail.Cursor(inode: 7, offset: 100)
-            try expectNil(LogTail.next(cursor, inode: 7, size: 100))
-        },
-    ]
+    @Test("LogTail reads the appended bytes when the same file grew") func logTailReadsTheAppendedBytesWhenTheSameFileGrew() {
+        let cursor = LogTail.Cursor(inode: 7, offset: 100)
+        #expect(LogTail.next(cursor, inode: 7, size: 150) == .append(from: 100))
+    }
+    @Test("LogTail rereads from the top when TFT.log is a new file") func logTailRereadsFromTheTopWhenTFTLogIsANewFile() {
+        // TFT renames the old log to TFT-backup-*.log on launch and starts a new
+        // TFT.log, which may already be larger than the old offset.
+        let cursor = LogTail.Cursor(inode: 7, offset: 100)
+        #expect(LogTail.next(cursor, inode: 8, size: 500) == .reopen)
+        #expect(LogTail.next(nil, inode: 8, size: 500) == .reopen)
+    }
+    @Test("LogTail rereads from the top when the same file shrank") func logTailRereadsFromTheTopWhenTheSameFileShrank() {
+        let cursor = LogTail.Cursor(inode: 7, offset: 100)
+        #expect(LogTail.next(cursor, inode: 7, size: 40) == .reopen)
+    }
+    @Test("LogTail does nothing when the file has not grown") func logTailDoesNothingWhenTheFileHasNotGrown() {
+        let cursor = LogTail.Cursor(inode: 7, offset: 100)
+        #expect(LogTail.next(cursor, inode: 7, size: 100) == nil)
+    }
 }
 
-enum TFTLogReaderTests {
-    static let tests: [TestCase] = [
-        TestCase(name: "TFTLogReader reports a match that began in the log") {
-            let log = try TempLog()
-            try log.write(Line.logOpened, Line.toFrontend, Line.remoteBrowse)
-            var reader = TFTLogReader(url: log.url)
-            try expectEqual(reader.poll(), [.began])
-        },
-        TestCase(name: "TFTLogReader reads only what was appended since the last poll") {
-            let log = try TempLog()
-            try log.write(Line.logOpened, Line.remoteBrowse)
-            var reader = TFTLogReader(url: log.url)
-            _ = reader.poll()
-            try log.append(Line.netEcho, Line.leaveMatch)
-            try expectEqual(reader.poll(), [.ended])
-        },
-        TestCase(name: "TFTLogReader ends the match when TFT relaunches into a new log") {
-            let log = try TempLog()
-            try log.write(Line.logOpened, Line.remoteBrowse)
-            var reader = TFTLogReader(url: log.url)
-            _ = reader.poll()
-            try log.rotate()
-            // Longer than the old file, so only the inode tells them apart. The filler
-            // is not a browse line, so reading it from the old offset reports nothing.
-            try log.write(Line.logOpened, Line.inGame, Line.inGame, Line.inGame)
-            try expectEqual(reader.poll(), [.ended])
-        },
-    ]
+struct TFTLogReaderTests {
+    @Test("TFTLogReader reports a match that began in the log") func tFTLogReaderReportsAMatchThatBeganInTheLog() throws {
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.toFrontend, Line.remoteBrowse)
+        var reader = TFTLogReader(url: log.url)
+        #expect(reader.poll() == [.began])
+    }
+    @Test("TFTLogReader reads only what was appended since the last poll") func tFTLogReaderReadsOnlyWhatWasAppendedSinceTheLastPoll() throws {
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.remoteBrowse)
+        var reader = TFTLogReader(url: log.url)
+        _ = reader.poll()
+        try log.append(Line.netEcho, Line.leaveMatch)
+        #expect(reader.poll() == [.ended])
+    }
+    @Test("TFTLogReader ends the match when TFT relaunches into a new log") func tFTLogReaderEndsTheMatchWhenTFTRelaunchesIntoANewLog() throws {
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.remoteBrowse)
+        var reader = TFTLogReader(url: log.url)
+        _ = reader.poll()
+        try log.rotate()
+        // Longer than the old file, so only the inode tells them apart. The filler
+        // is not a browse line, so reading it from the old offset reports nothing.
+        try log.write(Line.logOpened, Line.inGame, Line.inGame, Line.inGame)
+        #expect(reader.poll() == [.ended])
+    }
 }
 
 private struct TempLog {

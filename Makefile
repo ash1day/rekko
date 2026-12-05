@@ -26,8 +26,13 @@ build:
 release:
 	swift build --configuration release
 
+# Command Line Tools ship the Swift Testing macro plugin outside the compiler's
+# default search path; Xcode's toolchain finds it on its own.
+TESTING_PLUGINS := $(shell xcode-select -p)/usr/lib/swift/host/plugins/testing
+SWIFT_TEST_FLAGS := $(if $(wildcard $(TESTING_PLUGINS)),-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS))
+
 test:
-	swift run TFTRecorderTests
+	swift test $(SWIFT_TEST_FLAGS)
 
 app: release
 	rm -rf $(APP_BUNDLE)

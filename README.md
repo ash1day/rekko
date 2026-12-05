@@ -67,7 +67,7 @@ Other targets:
 ```sh
 make app                        # build dist/TFTRecorder.app but don't install
 make run                        # make app + open
-make test                       # run the custom test runner (no Xcode required)
+make test                       # swift test (works with Command Line Tools alone)
 swift build                     # quick dev build into .build/debug/ (no Login Items support)
 ```
 

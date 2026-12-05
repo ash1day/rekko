@@ -21,10 +21,7 @@ let package = Package(
             dependencies: ["TFTRecorder"],
             path: "Sources/TFTRecorderApp"
         ),
-        // Custom test runner as an executable, not a SwiftPM testTarget, because Command
-        // Line Tools ships neither XCTest nor a complete Swift Testing interface (missing
-        // _Testing_Foundation swiftmodule). Run via `swift run TFTRecorderTests`.
-        .executableTarget(
+        .testTarget(
             name: "TFTRecorderTests",
             dependencies: ["TFTRecorder"],
             path: "Tests/TFTRecorderTests",

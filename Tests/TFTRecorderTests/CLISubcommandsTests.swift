@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 import TFTRecorder
 
 // Pin the CLI's subcommand registry. The dispatch table +
@@ -6,43 +7,34 @@ import TFTRecorder
 // regression guard that catches the next time someone adds a
 // subcommand and forgets a spot.
 
-enum CLISubcommandsTests {
-    static let tests: [TestCase] = [
-        TestCase(name: "subcommand names are unique") {
-            let names = CLI.subcommands.map { $0.name }
-            try expectEqual(Set(names).count, names.count,
-                "duplicate subcommand name in registry")
-        },
+struct CLISubcommandsTests {
+    @Test("subcommand names are unique") func subcommandNamesAreUnique() {
+        let names = CLI.subcommands.map { $0.name }
+        #expect(Set(names).count == names.count, "duplicate subcommand name in registry")
+    }
 
-        TestCase(name: "every registered subcommand is reachable via knownSubcommands") {
-            for cmd in CLI.subcommands {
-                try expectTrue(
-                    CLI.knownSubcommands.contains(cmd.name),
-                    "registry entry \(cmd.name) missing from knownSubcommands"
-                )
-            }
-        },
+    @Test("every registered subcommand is reachable via knownSubcommands") func everyRegisteredSubcommandIsReachableViaKnownSubcommands() throws {
+        for cmd in CLI.subcommands {
+            #expect(CLI.knownSubcommands.contains(cmd.name), "registry entry \(cmd.name) missing from knownSubcommands")
+        }
+    }
 
-        TestCase(name: "knownSubcommands exposes the help aliases") {
-            try expectTrue(CLI.knownSubcommands.contains("help"))
-            try expectTrue(CLI.knownSubcommands.contains("--help"))
-            try expectTrue(CLI.knownSubcommands.contains("-h"))
-        },
+    @Test("knownSubcommands exposes the help aliases") func knownSubcommandsExposesTheHelpAliases() {
+        #expect(CLI.knownSubcommands.contains("help"))
+        #expect(CLI.knownSubcommands.contains("--help"))
+        #expect(CLI.knownSubcommands.contains("-h"))
+    }
 
-        TestCase(name: "the registry is exactly the recording subcommands") {
-            // Round analysis moved to the tft-analyzer repo. If an
-            // analyze/chapters/upload entry ever reappears here it means
-            // the split leaked back in.
-            try expectEqual(Set(CLI.subcommands.map { $0.name }), Set(["list", "record", "watch-log"]))
-        },
+    @Test("the registry is exactly the recording subcommands") func theRegistryIsExactlyTheRecordingSubcommands() throws {
+        // Round analysis moved to the tft-analyzer repo. If an
+        // analyze/chapters/upload entry ever reappears here it means
+        // the split leaked back in.
+        #expect(Set(CLI.subcommands.map { $0.name }) == Set(["list", "record", "watch-log"]))
+    }
 
-        TestCase(name: "every subcommand has a non-empty summary") {
-            for cmd in CLI.subcommands {
-                try expectTrue(
-                    !cmd.summary.isEmpty,
-                    "subcommand \(cmd.name) missing summary"
-                )
-            }
-        },
-    ]
+    @Test("every subcommand has a non-empty summary") func everySubcommandHasANonEmptySummary() {
+        for cmd in CLI.subcommands {
+            #expect(!cmd.summary.isEmpty, "subcommand \(cmd.name) missing summary")
+        }
+    }
 }
