@@ -1,0 +1,110 @@
+import CoreMedia
+import CoreVideo
+import Foundation
+@testable import TFTRecorder
+
+// Sample buffers shaped like the ones SCStream delivers (420v frames, stereo
+// Float32 audio at 48 kHz), so writer and concat tests need no recorded video.
+enum SyntheticMedia {
+    static let frameRate: Int32 = 30
+    static let sampleRate = 48_000
+    static let audioChunkFrames = 1_024
+
+    static func videoFrame(width: Int, height: Int, at time: CMTime) -> CMSampleBuffer {
+        var pixelBuffer: CVPixelBuffer?
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, attributes, &pixelBuffer)
+        let image = pixelBuffer!
+        // Mid-gray: 128 in both the luma and the chroma plane.
+        CVPixelBufferLockBaseAddress(image, [])
+        for plane in 0..<CVPixelBufferGetPlaneCount(image) {
+            memset(
+                CVPixelBufferGetBaseAddressOfPlane(image, plane), 128,
+                CVPixelBufferGetBytesPerRowOfPlane(image, plane) * CVPixelBufferGetHeightOfPlane(image, plane)
+            )
+        }
+        CVPixelBufferUnlockBaseAddress(image, [])
+
+        var format: CMVideoFormatDescription?
+        CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: image, formatDescriptionOut: &format)
+        var timing = CMSampleTimingInfo(
+            duration: CMTime(value: 1, timescale: frameRate),
+            presentationTimeStamp: time,
+            decodeTimeStamp: .invalid
+        )
+        var sampleBuffer: CMSampleBuffer?
+        CMSampleBufferCreateReadyWithImageBuffer(
+            allocator: nil, imageBuffer: image, formatDescription: format!,
+            sampleTiming: &timing, sampleBufferOut: &sampleBuffer
+        )
+        return sampleBuffer!
+    }
+
+    static func audioChunk(at time: CMTime) -> CMSampleBuffer {
+        let bytesPerFrame = 8  // 2 channels × Float32, interleaved
+        var description = AudioStreamBasicDescription(
+            mSampleRate: Float64(sampleRate), mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: UInt32(bytesPerFrame), mFramesPerPacket: 1,
+            mBytesPerFrame: UInt32(bytesPerFrame), mChannelsPerFrame: 2,
+            mBitsPerChannel: 32, mReserved: 0
+        )
+        var format: CMAudioFormatDescription?
+        CMAudioFormatDescriptionCreate(
+            allocator: nil, asbd: &description, layoutSize: 0, layout: nil,
+            magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format
+        )
+        let length = audioChunkFrames * bytesPerFrame
+        var block: CMBlockBuffer?
+        CMBlockBufferCreateWithMemoryBlock(
+            allocator: nil, memoryBlock: nil, blockLength: length, blockAllocator: nil,
+            customBlockSource: nil, offsetToData: 0, dataLength: length,
+            flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block
+        )
+        CMBlockBufferFillDataBytes(with: 0, blockBuffer: block!, offsetIntoDestination: 0, dataLength: length)
+        var sampleBuffer: CMSampleBuffer?
+        CMAudioSampleBufferCreateReadyWithPacketDescriptions(
+            allocator: nil, dataBuffer: block!, formatDescription: format!,
+            sampleCount: audioChunkFrames, presentationTimeStamp: time,
+            packetDescriptions: nil, sampleBufferOut: &sampleBuffer
+        )
+        return sampleBuffer!
+    }
+
+    // A clip of `seconds` gray video with silent audio, written the way the
+    // recorder writes one segment.
+    static func writeClip(to url: URL, seconds: Int, width: Int = 320, height: Int = 180) async throws {
+        let writer = try SegmentWriter(url: url, dimensions: LockedDimensions(width: width, height: height))
+        let frames = seconds * Int(frameRate)
+        let chunks = seconds * sampleRate / audioChunkFrames
+        var chunk = 0
+        for frame in 0..<frames {
+            let time = CMTime(value: CMTimeValue(frame), timescale: frameRate)
+            _ = try writer.appendVideo(videoFrame(width: width, height: height, at: time))
+            while chunk < chunks, Double(chunk * audioChunkFrames) / Double(sampleRate) <= time.seconds {
+                let audioTime = CMTime(value: CMTimeValue(chunk * audioChunkFrames), timescale: CMTimeScale(sampleRate))
+                _ = try writer.appendAudio(audioChunk(at: audioTime))
+                chunk += 1
+            }
+            // appendImmediately drops what the encoder is not ready for; pace
+            // like a live source so every frame lands.
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        try await writer.finish()
+    }
+}
+
+// A temporary folder that disappears when the test lets go of it.
+final class TempDir {
+    let url: URL
+
+    init() throws {
+        url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TFTRecorderTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+}

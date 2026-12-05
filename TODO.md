@@ -21,7 +21,7 @@
   - 並び順が mtime 基準。ファイル名の時刻で並べる
   - `removeItem` で即削除している。`trashItem` にする
   - `rotate()` の IO 部分にテストがない
-- [ ] 最初の映像フレームで、音声が `startSession` より先に append されうる（読解）。`sessionStarted` をロック内で立て、`startSession` をロック外で呼んでいる。映像と音声を同じ直列キューで受ける
+- [x] 最初の映像フレームで、音声が `startSession` より先に append されうる（読解）。`sessionStarted` をロック内で立て、`startSession` をロック外で呼んでいる。映像と音声を同じ直列キューで受ける
 - [ ] 録画の開始に失敗すると、中身のない `.part1.mp4` が残る（読解）。`Recorder.start()` の失敗経路で `cancelWriting()` を呼ぶ
 
 ## 2. 録画の状態管理を作り直す
@@ -37,7 +37,7 @@
 ## 3. 新しい macOS への追従
 
 - [x] 対応 OS をそろえる。`Package.swift` と `Info.plist` は 15、README は 26。27 に上げると、下の非推奨の警告が見えるようになる
-- [ ] `AVAssetWriter` の書き込み API が macOS 27 で非推奨（確認済み）。`inputReceiver(for:)` と `appendImmediately` / `start()`（macOS 26 以降）に移す。失敗を返すようになるので、1 の「失敗に気づけない」もここで直る
+- [x] `AVAssetWriter` の書き込み API が macOS 27 で非推奨（確認済み）。`inputReceiver(for:)` と `appendImmediately` / `start()`（macOS 26 以降）に移す。失敗を返すようになるので、1 の「失敗に気づけない」もここで直る
 - [ ] ウィンドウを動かすたびに録画ファイルが分かれる（過去 143 回）。`SCStream.updateConfiguration` で `sourceRect` を更新すれば、移動だけなら分割しなくて済む
 - [ ] タイトルバーの高さが 32pt 固定（`Recorder.titleBarHeightPoints`）。今の環境では合っている（1112 − 1080）が、OS や TFT のウィンドウスタイル次第でずれる。せめて縦横比が 16:9 から外れたら警告する
 - [ ] 複数ディスプレイに対応する。`displays.first` 固定で、`sourceRect` をディスプレイ座標に変換していない（確認済み: `sourceRect` は display の論理座標）。`SCContentFilter.pointPixelScale` / `contentRect` で `NSScreen` 依存も消せる
