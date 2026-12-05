@@ -24,9 +24,32 @@ public enum TFTLogSignal: Equatable, Sendable {
     }
 }
 
+// Lines start with their time in UTC: `[2026.12.04-10.32.41:574][189]…`.
+// (The file's first line, "Log file open, 12/05/26 13:47:19", is local time.)
+public enum TFTLogTime {
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy.MM.dd-HH.mm.ss:SSS"
+        return f
+    }()
+
+    public static func parse(_ line: String) -> Date? {
+        guard line.hasPrefix("["), let end = line.firstIndex(of: "]") else { return nil }
+        return formatter.date(from: String(line[line.index(after: line.startIndex)..<end]))
+    }
+}
+
 public enum MatchTransition: Equatable, Sendable {
     case began
     case ended
+}
+
+public struct LoggedTransition: Equatable, Sendable {
+    public let transition: MatchTransition
+    public let loggedAt: Date?
 }
 
 // Turns TFT.log lines into match begin/end edges. Reports only changes, so the
@@ -128,8 +151,12 @@ public struct TFTLogReader: Sendable {
         self.url = url
     }
 
-    // A missing or unreadable log reports nothing; TFT creates it on launch.
     public mutating func poll() -> [MatchTransition] {
+        pollLogged().map(\.transition)
+    }
+
+    // A missing or unreadable log reports nothing; TFT creates it on launch.
+    public mutating func pollLogged() -> [LoggedTransition] {
         guard let handle = try? FileHandle(forReadingFrom: url) else {
             foundLog = false
             return []
@@ -164,7 +191,9 @@ public struct TFTLogReader: Sendable {
         if !sawBrowse {
             sawBrowse = lines.contains { [.remoteBrowse, .localBrowse].contains(TFTLogSignal.parse($0)) }
         }
-        return lines.compactMap { tracker.feed($0) }
+        return lines.compactMap { line in
+            tracker.feed(line).map { LoggedTransition(transition: $0, loggedAt: TFTLogTime.parse(line)) }
+        }
     }
 }
 

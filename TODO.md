@@ -76,7 +76,7 @@
   - `DateFormatter` のロケールとカレンダーが固定されておらず、和暦の設定だとフォルダ名が変わる（対応済み）
   - ログイン項目が「承認待ち」の状態を無視している。`SMAppService.openSystemSettingsLoginItems()` で案内する
   - `record --seconds` に負数を渡すとクラッシュする（対応済み）
-  - `watch-log --once` が過去の edge に現在時刻を付ける
+  - `watch-log --once` が過去の edge に現在時刻を付ける（対応済み: ログの行の時刻を出す）
 
 ## 6. 公開（仮称「TFT Screen Recorder for Mac」）
 

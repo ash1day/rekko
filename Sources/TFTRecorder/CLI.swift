@@ -145,8 +145,10 @@ public enum CLI {
         var reader = TFTLogReader(url: path.map(URL.fromCLIPath) ?? TFTLogReader.defaultURL)
         print("reading \(reader.url.path)")
         while true {
-            for edge in reader.poll() {
-                print("\(DateFormatter.fileStamp.string(from: Date())) \(edge)")
+            // The time TFT logged the edge (shown in local time); the first poll
+            // reads the log so far, so its edges are from the past.
+            for edge in reader.pollLogged() {
+                print("\(DateFormatter.fileStamp.string(from: edge.loggedAt ?? Date())) \(edge.transition)")
             }
             if once { break }
             try await Task.sleep(for: .seconds(1))

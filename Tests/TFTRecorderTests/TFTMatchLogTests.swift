@@ -103,6 +103,16 @@ struct TFTMatchLogTests {
     }
 }
 
+struct TFTLogTimeTests {
+    @Test("TFTLogTime reads a line's time, which TFT logs in UTC") func tftLogTimeReadsALinesTimeWhichTFTLogsInUTC() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let expected = utc.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 10, minute: 32, second: 41, nanosecond: 574_000_000))!
+        let parsed = TFTLogTime.parse(Line.remoteBrowse)
+        #expect(parsed.map { abs($0.timeIntervalSince(expected)) < 0.001 } == true)
+    }
+}
+
 struct TFTLogReaderTests {
     @Test("TFTLogReader reports a match that began in the log") func tftLogReaderReportsAMatchThatBeganInTheLog() throws {
         let log = try TempLog()
@@ -130,6 +140,17 @@ struct TFTLogReaderTests {
         // is not a browse line, so reading it from the old offset reports nothing.
         try log.write(Line.logOpened, Line.inGame, Line.inGame, Line.inGame)
         #expect(reader.poll() == [.ended])
+    }
+
+    @Test("TFTLogReader tells when each edge was logged") func tftLogReaderTellsWhenEachEdgeWasLogged() throws {
+        // `watch-log` reads the log so far on its first poll; those edges
+        // happened then, not now.
+        let log = try TempLog()
+        try log.write(Line.logOpened, Line.remoteBrowse)
+        var reader = TFTLogReader(url: log.url)
+        let logged = reader.pollLogged()
+        #expect(logged.map(\.transition) == [.began])
+        #expect(logged.map(\.loggedAt) == [TFTLogTime.parse(Line.remoteBrowse)])
     }
 
     @Test("TFTLogReader tells whether the log has a browse line, the only line it understands")
