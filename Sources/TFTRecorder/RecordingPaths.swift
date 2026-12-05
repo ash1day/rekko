@@ -1,14 +1,8 @@
 import Foundation
 
-// Pure path / filename conventions for recordings. Extracted from
-// RecorderViewModel (which is @MainActor + tightly coupled to AppKit
-// and ScreenCaptureKit, so not unit-testable without a full
-// dependency-injection refactor) so that the filename invariants —
-// part-numbering, TFT-vs-LoL recognition, sidecar path — can be pinned
-// by tests in isolation.
-//
-// Keep logic here side-effect free (no FileManager, no AppLogger) so
-// callers can reason about it as plain string/URL math.
+// Path and file name conventions for recordings: where the next one goes,
+// its segments, its analysis sidecar, and recognising a name the recorder
+// gave. Side-effect free (no FileManager, no AppLogger).
 public enum RecordingPaths {
     // Segment file of a recording: `<stem>.partN.mov`, 1-based. Segments are
     // QuickTime movies written in fragments (see SegmentWriter); finalizing
@@ -23,8 +17,8 @@ public enum RecordingPaths {
     }
 
     // Sidecar path for a recording — `<stem>.rounds.json` next to the
-    // source. The analyser writes this; the menu's "copy chapters"
-    // reads it.
+    // source. The separate analyzer writes it; auto-delete removes it with
+    // its recording.
     public static func sidecarURL(for recording: URL) -> URL {
         recording.deletingPathExtension().appendingPathExtension("rounds.json")
     }
@@ -38,16 +32,13 @@ public enum RecordingPaths {
         return stem.range(of: #"\.part\d+$"#, options: .regularExpression) != nil
     }
 
-    // Only TFT recordings carry the round indicator we OCR — LoL
-    // Summoner's Rift captures don't. Current filename convention is
-    // `<timestamp>_TFT.mp4`. Anchoring on the suffix rather than a naked
-    // substring keeps a future unrelated file that happens to contain
-    // "_TFT" in its name — or a user-renamed deliverable — from
-    // accidentally triggering a rounds-analysis pass. The ideal fix is
-    // plumbing game type through recording metadata instead of filename
-    // sniffing, but until then the tighter match reduces surface.
-    public static func isTFTRecording(_ url: URL) -> Bool {
-        url.lastPathComponent.hasSuffix("_TFT.mp4")
+    // When the recording named `url` started, or nil when the recorder did
+    // not name the file: `<yyyy-MM-dd_HHmmss>_TFT.mp4` and nothing else.
+    public static func recordedAt(_ url: URL) -> Date? {
+        guard let match = url.lastPathComponent.wholeMatch(of: /(\d{4}-\d{2}-\d{2}_\d{6})_TFT\.mp4/) else {
+            return nil
+        }
+        return DateFormatter.fileStamp.date(from: String(match.1))
     }
 
     // Path the next recording will be written to: <root>/<yyyy-MM>/<stamp>_TFT.mp4,

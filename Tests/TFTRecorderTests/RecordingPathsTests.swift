@@ -2,14 +2,8 @@ import Foundation
 import Testing
 import TFTRecorder
 
-// Pins the filename conventions used by RecorderViewModel for segment
-// parts, sidecar discovery, and TFT-vs-LoL gating. These tests stand
-// in for direct RecorderViewModel coverage (the view model itself is
-// @MainActor + tightly coupled to ScreenCaptureKit / AVFoundation /
-// AppKit, which would need a full DI refactor to test — see
-// docs/refactor-backlog.md #2 for the deferral note). At minimum, a
-// regression in these path rules means multi-segment concat stops
-// finding its inputs or the sidecar can't be discovered.
+// Pins the file name conventions: segment parts, sidecar discovery, and
+// which files count as recordings (auto-delete only touches those).
 
 struct RecordingPathsTests {
     @Test("partURL names a QuickTime segment after the recording") func partURLNamesAQuickTimeSegmentAfterTheRecording() {
@@ -50,43 +44,26 @@ struct RecordingPathsTests {
         #expect(sidecar.path == "/r/match.1.rounds.json")
     }
 
-    @Test("isTFTRecording accepts the current filename convention") func isTFTRecordingAcceptsTheCurrentFilenameConvention() {
-        let tft = URL(fileURLWithPath: "/r/2026-04-19_122043_TFT.mp4")
-        #expect(RecordingPaths.isTFTRecording(tft) == true)
+    @Test("recordedAt reads the start time from a recording's name") func recordedAtReadsTheStartTimeFromARecordingsName() {
+        let url = URL(fileURLWithPath: "/r/2026-04/2026-04-19_122043_TFT.mp4")
+        #expect(RecordingPaths.recordedAt(url) == DateFormatter.fileStamp.date(from: "2026-04-19_122043"))
     }
 
-    @Test("isTFTRecording rejects LoL captures") func isTFTRecordingRejectsLoLCaptures() {
-        // Summoner's Rift recordings use the "_LoL" suffix. The rounds
-        // analyser only understands TFT's HUD round indicator, so firing
-        // it on a Rift recording would waste analyzer time and produce
-        // a useless sidecar.
-        let rift = URL(fileURLWithPath: "/r/2026-04-19_122043_LoL.mp4")
-        #expect(RecordingPaths.isTFTRecording(rift) == false)
+    @Test("recordedAt is nil for a file the recorder did not name") func recordedAtIsNilForAFileTheRecorderDidNotName() {
+        // Auto-delete only ever considers files this returns a date for, so
+        // a user's own clip in the folder is never touched.
+        for name in [
+            "2026-04-19_122043_LoL.mp4",      // a League capture from the LoL era
+            "2026-04-19_122043_TFT.raw.mp4",  // a legacy raw backup
+            "2026-04-19_122043_TFT.part1.mp4",
+            "clip_2026-04-19_122043_TFT.mp4",
+            "highlight_TFT.mp4",
+        ] {
+            #expect(RecordingPaths.recordedAt(URL(fileURLWithPath: "/r/\(name)")) == nil, "\(name)")
+        }
     }
 
-    @Test("isTFTRecording rejects legacy .raw.mp4 files") func isTFTRecordingRejectsLegacyRawMp4Files() {
-        // The raw backup convention is gone (2026-04-25). Any stray
-        // .raw.mp4 left on disk between upgrade and the one-shot
-        // cleanup must NOT route through rounds analysis — the
-        // cleanup will sweep it regardless.
-        let legacy = URL(fileURLWithPath: "/r/2026-04-19_122043_TFT.raw.mp4")
-        #expect(RecordingPaths.isTFTRecording(legacy) == false)
-    }
-
-    @Test("isTFTRecording rejects names where _TFT sits mid-filename") func isTFTRecordingRejectsNamesWhereTFTSitsMidFilename() {
-        // Previous implementation used `contains("_TFT")` which admitted
-        // "_TFT_highlight.mp4" / "clip_TFT_trimmed.mp4" into the rounds
-        // pipeline even though those aren't the recorder's naming
-        // convention. The suffix anchor refuses them — if a user renames
-        // a recording, they have to keep the "_TFT.mp4" suffix to get
-        // analysed.
-        let mid = URL(fileURLWithPath: "/r/_TFT_highlight.mp4")
-        #expect(RecordingPaths.isTFTRecording(mid) == false)
-    }
-
-    // nextOutputURL — extracted from RecorderViewModel so the timestamp
-    // and month-folder convention is pinned independently of @MainActor
-    // recorder state. fileStamp / monthFolder use the local time zone, so
+    // nextOutputURL. fileStamp / monthFolder use the local time zone, so
     // tests reuse those formatters to build the expected string instead
     // of hardcoding a tz-specific value.
     @Test("nextOutputURL nests month folder under the root") func nextOutputURLNestsMonthFolderUnderTheRoot() {
