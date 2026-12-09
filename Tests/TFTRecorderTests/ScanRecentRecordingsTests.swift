@@ -5,14 +5,14 @@ import TFTRecorder
 struct ScanRecentRecordingsTests {
     @Test("returns empty when root directory does not exist") func returnsEmptyWhenRootDirectoryDoesNotExist() {
         let missing = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tft-recorder-tests-missing-\(UUID().uuidString)")
+            .appendingPathComponent("rekko-tests-missing-\(UUID().uuidString)")
         let result = scanRecentRecordings(at: missing, limit: 5)
         #expect(result.isEmpty)
     }
 
     @Test("finds mp4 files sorted newest first and respects limit") func findsMp4FilesSortedNewestFirstAndRespectsLimit() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("rekko-tests-\(UUID().uuidString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
@@ -42,8 +42,8 @@ struct ScanRecentRecordingsTests {
     @Test("recordings from several folders are listed together, newest first")
     func mergesSeveralFolders() throws {
         let fm = FileManager.default
-        let chosen = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
-        let fallback = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        let chosen = fm.temporaryDirectory.appendingPathComponent("rekko-tests-\(UUID().uuidString)")
+        let fallback = fm.temporaryDirectory.appendingPathComponent("rekko-tests-\(UUID().uuidString)")
         for dir in [chosen, fallback] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
         defer { for dir in [chosen, fallback] { try? fm.removeItem(at: dir) } }
         let now = Date()
@@ -63,7 +63,7 @@ struct ScanRecentRecordingsTests {
         // concat-failed session; surfacing them in "Recent Recordings"
         // would invite the user to open mid-stream footage.
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("rekko-tests-\(UUID().uuidString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
@@ -78,7 +78,7 @@ struct ScanRecentRecordingsTests {
 
     @Test("finds mp4 files nested in monthly subdirectories") func findsMp4FilesNestedInMonthlySubdirectories() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("tft-recorder-tests-\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("rekko-tests-\(UUID().uuidString)")
         let month1 = root.appendingPathComponent("2026-03")
         let month2 = root.appendingPathComponent("2026-04")
         try fm.createDirectory(at: month1, withIntermediateDirectories: true)

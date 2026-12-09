@@ -1,8 +1,8 @@
-# TFT Screen Recorder
+# Rekko
 
 A menu bar app for macOS that records your Teamfight Tactics matches by itself: it starts when you join a match and saves an `.mp4` when you leave it.
 
-> TFT Screen Recorder isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+> Rekko isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## What it does — and what it doesn't
 
@@ -21,7 +21,7 @@ It does **not** touch the game. It doesn't read or write the game's memory, inje
 
 ## Install
 
-Download the latest release from the [Releases](../../releases) page, unzip it, and move **TFT Screen Recorder.app** to your Applications folder. Or [build it yourself](#build-from-source).
+Download the latest release from the [Releases](../../releases) page, unzip it, and move **Rekko.app** to your Applications folder. Or [build it yourself](#build-from-source).
 
 ## First launch
 
@@ -29,7 +29,7 @@ The app lives in the menu bar (the video camera icon); it has no Dock icon. On f
 
 <img src="docs/images/setup.png" width="520" alt="The Setup window, with all four items checked">
 
-1. **Screen recording** — click *Open System Settings* and turn on TFT Screen Recorder under Privacy & Security → Screen & System Audio Recording. macOS asks you to reopen the app; do so.
+1. **Screen recording** — click *Open System Settings* and turn on Rekko under Privacy & Security → Screen & System Audio Recording. macOS asks you to reopen the app; do so.
 2. **Teamfight Tactics** — installed.
 3. **TFT in Windowed mode** — read from TFT's settings file, so it shows once TFT has been opened.
 4. **TFT's log** — found and readable.
@@ -67,7 +67,7 @@ The menu bar icon turns into a warning when something keeps a match from being r
 
 ### Where recordings go
 
-`~/Movies/TFT Screen Recorder/YYYY-MM/YYYY-MM-DD_HHmmss_TFT.mp4` unless you choose another folder. H.264 video and AAC audio (the game's sound only; the microphone is not used).
+`~/Movies/Rekko/YYYY-MM/YYYY-MM-DD_HHmmss_TFT.mp4` unless you choose another folder. H.264 video and AAC audio (the game's sound only; the microphone is not used).
 
 If the chosen folder is on a drive that is not connected, the recording goes to the default folder instead, and a notification says so.
 
@@ -76,7 +76,7 @@ If the chosen folder is on a drive that is not connected, the recording goes to 
 - The app reads `~/Library/Logs/TFT/TFT.log`. That file also holds account identifiers and other details, but the app uses only the lines where you join and leave a match server, and keeps nothing from them.
 - It reads `FullscreenMode` from TFT's `GameUserSettings.ini`, to tell you when TFT is not in Windowed mode. It never writes to TFT's files.
 - Recordings stay on your Mac. The app sends nothing anywhere: no analytics, no crash reports, no network requests.
-- Its own log is `~/Library/Logs/TFT Screen Recorder/recorder.log`.
+- Its own log is `~/Library/Logs/Rekko/recorder.log`.
 
 ## Troubleshooting
 
@@ -87,19 +87,19 @@ If the chosen folder is on a drive that is not connected, the recording goes to 
 **macOS keeps asking for screen recording permission.** Each build signed differently counts as a new app. Remove the old entry and start over:
 
 ```sh
-tccutil reset ScreenCapture com.ash1day.tftscreenrecorder
+tccutil reset ScreenCapture com.ash1day.rekko
 ```
 
 **One match became two files.** Resizing the TFT window, or switching it between fullscreen and windowed, changes the size of the picture, which a single video file can't do; the match continues in a second file. Moving the window does not split the file.
 
-**Something else.** Look in `~/Library/Logs/TFT Screen Recorder/recorder.log`, and attach it to an issue.
+**Something else.** Look in `~/Library/Logs/Rekko/recorder.log`, and attach it to an issue.
 
 ## Build from source
 
 You need the Swift 6.2 toolchain or later; the Command Line Tools are enough (`xcode-select --install`).
 
 ```sh
-make app          # build "dist/TFT Screen Recorder.app"
+make app          # build "dist/Rekko.app"
 make install      # build and copy to /Applications
 make test         # run the tests
 swift build       # debug build into .build/debug/ (no launch at login)
@@ -131,14 +131,14 @@ Run from Terminal, the debug binary uses Terminal's screen recording permission.
 The same executable has a few subcommands, for testing and diagnosis:
 
 ```sh
-tft-recorder list                                     # on-screen windows
-tft-recorder record --seconds 10 --output test.mp4    # record the TFT window once
-tft-recorder record --match safari --seconds 5 --output test.mp4   # any window, by title or app name
-tft-recorder watch-log                                # print match starts and ends from TFT.log as they happen
-tft-recorder watch-log --once ~/Library/Logs/TFT/TFT-backup-<time>.log   # replay an old log
+rekko list                                     # on-screen windows
+rekko record --seconds 10 --output test.mp4    # record the TFT window once
+rekko record --match safari --seconds 5 --output test.mp4   # any window, by title or app name
+rekko watch-log                                # print match starts and ends from TFT.log as they happen
+rekko watch-log --once ~/Library/Logs/TFT/TFT-backup-<time>.log   # replay an old log
 ```
 
-Run them as `"/Applications/TFT Screen Recorder.app/Contents/MacOS/TFTScreenRecorder" <subcommand>` or `.build/debug/TFTRecorderApp <subcommand>`.
+Here `rekko` is `/Applications/Rekko.app/Contents/MacOS/Rekko`, or `.build/debug/TFTRecorderApp` in a source build.
 
 ## How it works
 

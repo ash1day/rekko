@@ -38,4 +38,4 @@ jobs:
       - name: App bundle
         run: |
           make app SIGNING_IDENTITY=-
-          codesign --verify --strict "dist/TFT Screen Recorder.app"
+          codesign --verify --strict "dist/Rekko.app"

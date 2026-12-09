@@ -24,9 +24,9 @@ struct RecordingPathsTests {
         // Regression guard: the recording lives in the session dir,
         // not in the CWD or a temp location. A move-up or move-down
         // in the path would orphan subsequent parts from concat.
-        let base = URL(fileURLWithPath: "/Users/test/Movies/TFTRecorder/a.mp4")
+        let base = URL(fileURLWithPath: "/Users/test/Movies/Rekko/a.mp4")
         let p2 = RecordingPaths.partURL(for: base, index: 2)
-        #expect(p2.deletingLastPathComponent().path == "/Users/test/Movies/TFTRecorder")
+        #expect(p2.deletingLastPathComponent().path == "/Users/test/Movies/Rekko")
     }
 
     @Test("sidecarURL replaces the video extension with rounds.json") func sidecarURLReplacesTheVideoExtensionWithRoundsJson() {

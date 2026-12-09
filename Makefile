@@ -1,5 +1,5 @@
-APP_NAME := TFT Screen Recorder
-BUNDLE_EXECUTABLE := TFTScreenRecorder
+APP_NAME := Rekko
+BUNDLE_EXECUTABLE := Rekko
 EXECUTABLE := TFTRecorderApp
 DIST_DIR := dist
 APP_BUNDLE := $(DIST_DIR)/$(APP_NAME).app

@@ -115,18 +115,18 @@ public enum CLI {
             AppIdentity.name,
             "",
             "USAGE:",
-            "  tft-recorder",
+            "  rekko",
             "      Launch the menu bar app (default).",
             "",
         ]
         for cmd in subcommands {
-            lines.append("  tft-recorder \(cmd.name)")
+            lines.append("  rekko \(cmd.name)")
             for line in cmd.summary.split(separator: "\n") {
                 lines.append("      \(line)")
             }
             lines.append("")
         }
-        lines.append("  tft-recorder help")
+        lines.append("  rekko help")
         lines.append("      Show this message.")
         print(lines.joined(separator: "\n"))
     }

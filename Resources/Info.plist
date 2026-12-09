@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>TFTScreenRecorder</string>
+    <string>Rekko</string>
     <key>CFBundleIdentifier</key>
-    <string>com.ash1day.tftscreenrecorder</string>
+    <string>com.ash1day.rekko</string>
     <key>CFBundleName</key>
-    <string>TFT Screen Recorder</string>
+    <string>Rekko</string>
     <key>CFBundleDisplayName</key>
-    <string>TFT Screen Recorder</string>
+    <string>Rekko</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleLocalizations</key>
