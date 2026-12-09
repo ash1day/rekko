@@ -79,11 +79,12 @@
   - `record --seconds` に負数を渡すとクラッシュする（対応済み）
   - `watch-log --once` が過去の edge に現在時刻を付ける（対応済み: ログの行の時刻を出す）
 
-## 6. 公開（仮称「TFT Screen Recorder for Mac」）
+## 6. 公開（Rekko）
 
 ### 名前と法務
 
-- [ ] 要ユーザー: 名前を決める。仮の名前は「TFT Screen Recorder」（bundle ID `com.ash1day.tftscreenrecorder`）
+- [x] 名前を決める。仮の名前は「TFT Screen Recorder」（bundle ID `com.ash1day.tftscreenrecorder`）だった
+  - 決定（2026-12-09）: **Rekko**（bundle ID `com.ash1day.rekko`、リポジトリ `ash1day/rekko`）。rec と、時間を巻き戻す LoL のチャンピオン Ekko を掛けた。GitHub・App Store・Homebrew に同名の目立つものはなかった（商標の登録は調べていない）。チャンピオン名そのものは製品名に使わない
   - Riot の方針（2026-12-05 に確認。法的な助言ではない）
     - ファンコンテンツの方針「Legal Jibber Jabber」（https://www.riotgames.com/en/legal）の 5 節: 書面のライセンスがなければ、Riot のロゴと商標はプロジェクトの中でも、サイト・広告・動画でも使えない。商標を含むドメインや SNS アカウントも取れない。「TFT」「Teamfight Tactics」が商標なら、製品名に入れるのはこれに当たりうる
     - 同じく「ゲームとアプリでの Riot の IP の使用は禁止」、App Store / Google Play での配布はライセンスか API キーが要る。このアプリは Riot のアセット（絵・ロゴ・音）を使わず、ログを読んで画面を録るだけ
@@ -91,8 +92,9 @@
     - 開発者ポリシー（https://developer.riotgames.com/policies/general、API を使う製品向け）: 「[製品名] isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.」を見える場所に出す。商標の使用は「製品の中核の価値に欠かせない場合」に限る。不公平な有利を生む製品は不可
     - ファンアプリの多くは独自の名前（CommunityDragon、Rifty など）にして、説明文で対象のゲームを書いている
   - おすすめ: 製品名には「TFT」を入れず独自の名前にし、説明に「Teamfight Tactics のための録画アプリ」と書く。どうしても入れるなら Riot に問い合わせる
-  - 名前を変えるときは `AppIdentity.swift`・`Resources/Info.plist`・`Makefile` の `APP_NAME` の 3 か所を変える（ずれていればテストが落ちる）。About と UI の文言は `AppIdentity.name` から名前を取るので、ほかに直すのは README だけ
-- [ ] 要ユーザー: Riot の方針に照らして判断する。上の要点を読み、製品名に「TFT」を入れるか、入れるなら Riot に問い合わせるかを決める
+  - 名前を変えるときは `AppIdentity.swift`・`Resources/Info.plist`・`Makefile`（`APP_NAME` と `BUNDLE_EXECUTABLE`）を変える（ずれていればテストが落ちる）。About と UI の文言は `AppIdentity.name` から名前を取るので、ほかに直すのは README、CI の `codesign --verify` の行、スクリーンショット
+- [x] Riot の方針に照らして判断する。上の要点を読み、製品名に「TFT」を入れるか、入れるなら Riot に問い合わせるかを決める
+  - 決定: 製品名に「TFT」は入れない（Rekko）。ゲーム名は説明文と免責文にだけ書く
 - [x] Riot の公認ではない旨の免責文を README とアプリ（About）に入れる。文面は開発者ポリシーの定型文に合わせた
 - [x] ゲームには介入しない（ログの読み取りと画面の録画だけ）ことを README に明記する
 - [x] LICENSE を決める（依存ライブラリはなく、Apple のフレームワークだけ）。MIT にした
@@ -104,6 +106,8 @@
 - [x] ログのフォルダ（`~/Library/Logs/TFTRecorder`）と既定の保存先（`~/Movies/TFTRecorder`）を新しい名前にする
 - [x] 既存の設定（UserDefaults の保存先・自動削除など）を新しい bundle ID に移す。録画権限は付け直しになる
   - 対応: 名前は `AppIdentity.swift`・`Resources/Info.plist`・`Makefile` の `APP_NAME` の 3 か所（テストでそろっていることを確かめる）。初回の起動で古い bundle ID の設定を引き継ぎ、既定の保存先 `~/Movies/TFTRecorder` があればそこを使い続ける。ログイン時の起動は新しいアプリで入れ直しになる
+- [x] 2 回目の改名（TFT Screen Recorder → Rekko、2026-12-09）。引き継ぎ元を `com.ash1day.tftscreenrecorder` と `~/Movies/TFT Screen Recorder` にした。最初の名前（`com.ash1day.tftrecorder`）からの引き継ぎはやめた（公開前で、使っていたのは自分だけで、引き継ぎは済んでいる）。ログは `~/Library/Logs/Rekko/`、多重起動の lock は `~/Library/Application Support/Rekko/` に変わる
+- [ ] 要ユーザー: `/Applications` の `TFT Screen Recorder.app` を `Rekko.app` に入れ替え、録画権限・通知・ログイン時の起動を付け直す。古いアプリは消す（ログイン項目が古いアプリを起動しないように）
 
 ### 配布
 
@@ -133,9 +137,9 @@
 - [x] 設定画面: 保存先、自動削除、画質（ビットレート・解像度）
   - 対応: 一般・録画・保存の 3 タブ。画質は標準 10 / 高画質 16 / 最高 30 Mbps、解像度は 1080p まで（既定）/ 1440p まで / ネイティブ。Retina ディスプレイで 4K を 16 Mbps で録らないよう、既定を 1080p までにした
 - [x] UI を英語と日本語に対応させる。キーは英語の文、`Resources/ja.lproj/Localizable.strings` を `make app` でアプリに入れる。訳の抜けはテストで見つかる
-- [ ] 要ユーザー: アプリのアイコン。名前が決まってから絵を用意する（1024px の PNG があれば、`iconutil` で `.icns` にして `make app` に組み込む）。今は macOS の汎用アイコンで、メニューバーは SF Symbols のビデオカメラ
+- [ ] 要ユーザー: アプリのアイコン。名前は Rekko に決まったので、絵を用意する（1024px の PNG があれば、`iconutil` で `.icns` にして `make app` に組み込む）。今は macOS の汎用アイコンで、メニューバーは SF Symbols のビデオカメラ
 - [x] 外付けディスクや単一ディスプレイなど、自分の環境の前提を外す（1 と 3 の該当項目）
-  - 対応: 保存先のボリュームが外れていれば既定の保存先に退避して知らせる（1）。TFT のウィンドウがあるディスプレイを探して、その座標で切り抜く（3）。既定の保存先は `~/Movies/TFT Screen Recorder`
+  - 対応: 保存先のボリュームが外れていれば既定の保存先に退避して知らせる（1）。TFT のウィンドウがあるディスプレイを探して、その座標で切り抜く（3）。既定の保存先は `~/Movies/Rekko`
 
 ### リポジトリ
 
@@ -143,12 +147,13 @@
   - 対応: 利用者向け（できること・できないこと、必要なもの、初回起動、使い方、設定、プライバシー、トラブルシューティング）と開発者向け（ビルド、偽のログでの確認、CLI、仕組み）に分けた。非公開の tft-analyzer へのリンクは外した（公開すると 404 になるため）
 - [x] README にスクリーンショット（メニュー・セットアップ・設定）を載せる
   - 対応: 英語の UI をウィンドウだけ撮って `docs/images/` に置いた（ゲームの画面は映していない）。「保存」タブはホームのパスが映るので載せていない。名前を変えたら撮り直す
+- [ ] スクリーンショットを Rekko の名前で撮り直す。`setup.png`（Set Up …）と `menu.png`（About …）に旧名が写っている。Rekko.app を入れて録画権限を付けてから撮る
 - [x] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。テストの中で合成した映像を作るようにして、動画ファイルは消した
-  - 対応: 2026-12-06 に `git filter-repo` で全履歴からも消した。最初のコミットのメッセージにあった `Claude-Session:` の行も消した。書き換えたのは手元の履歴だけで、元の private リポジトリは `ash1day/tft-recorder-old` に改名して残し、新しく作った `ash1day/tft-recorder`（private）に push した
+  - 対応: 2026-12-06 に `git filter-repo` で全履歴からも消した。最初のコミットのメッセージにあった `Claude-Session:` の行も消した。書き換えたのは手元の履歴だけで、元の private リポジトリは `ash1day/tft-recorder-old` に改名して残し、新しく作った `ash1day/tft-recorder`（private）に push した。2026-12-09 に `ash1day/rekko` に改名した
 - [x] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
   - 確認: このリポジトリには `user.email` が設定してあり、2026-12-05 時点の全コミットが同じ 1 つのアドレス（個人の Gmail）で作られている
   - 決定（2026-12-06）: Gmail のまま公開する
-- [ ] 要ユーザー: リポジトリを public に切り替える（`gh repo edit ash1day/tft-recorder --visibility public --accept-visibility-change-consequences`）。履歴の片づけと push は済んでいる。名前は今のままで一旦公開し、アプリの名前は最初のリリースまでに決める
+- [ ] 要ユーザー: リポジトリを public に切り替える（`gh repo edit ash1day/rekko --visibility public --accept-visibility-change-consequences`）。履歴の片づけ、改名、push は済んでいる
 - [x] README の `tccutil reset Microphone` を消す（マイクは使っていない）
 
 ## 7. 公開前の Fable のレビュー（2026-12-05、2 回目）
@@ -162,7 +167,7 @@
 - [x] 試合の途中で録画を続けられなくなる（ドライブが外れたなど）と、次の試合まで録らない（読解）。対応: そこまでを保存し、保存先を選び直して録画を始め直す。それも失敗したら止まって知らせる。書き込めない保存先も、外れたドライブと同じく既定の保存先に退避する
 - [x] 起動時の回復が、録画以外の `*.partN.mov` を自分のセグメントとみなし、同名の `.mp4` を消す（実行）。対応: 録画の名前の形（`<yyyy-MM-dd_HHmmss>_TFT`）だけを対象にし、結合は隠しファイルに書いてから置き換える
 - [x] 自動削除を ON にした瞬間、上限を選ぶ前に既定の 50 GB を超える分がゴミ箱に移る（読解）。対応: 上限はいつでも選べるようにし、ON にする・上限を下げるときは移す本数と容量を見せて確認する（キャンセルで元に戻る）
-- [x] アプリが 2 つ動くと、もう一方が録画中のセグメントを回復して消す（読解）。対応: `~/Library/Application Support/TFT Screen Recorder/instance.lock` の flock で多重起動を防ぐ。2 つ目はログに書いて終了する
+- [x] アプリが 2 つ動くと、もう一方が録画中のセグメントを回復して消す（読解）。対応: `~/Library/Application Support/Rekko/instance.lock` の flock で多重起動を防ぐ。2 つ目はログに書いて終了する
 - [x] 既定の保存先に退避した録画が、回復と最近の録画の対象にならない（読解）。対応: 選んだフォルダと既定のフォルダの両方を見る（一方が他方の中にあれば外側だけ）
 - [x] タイトルバーのないウィンドウ（フルスクリーン・ボーダーレス）でも上の 32 pt を切る（実行）。対応: ちょうど 16:9 のウィンドウと、ディスプレイ全体を覆うウィンドウは切らない
 - [x] フレームが 1 枚も来なかったセグメントで、`finish()` が -11800 で失敗し、0 バイトのファイルと誤った失敗の通知が残る（実行）。対応: 何も書かずに消し、セッションも「録るものがなかった」として通知しない。書き込みの失敗の通知には NSError の中身（ポインタ値）を出さず、説明だけにする
