@@ -21,4 +21,14 @@ struct AppIdentityTests {
         let makefile = try String(contentsOf: Self.repo.appendingPathComponent("Makefile"), encoding: .utf8)
         #expect(makefile.contains("APP_NAME := \(AppIdentity.name)\n"))
     }
+
+    @Test("the app bundle runs the executable the Makefile copies into it")
+    func theAppBundleRunsTheExecutableTheMakefileCopiesIntoIt() throws {
+        // A mismatch builds an app that macOS refuses to open.
+        let data = try Data(contentsOf: Self.repo.appendingPathComponent("Resources/Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let executable = try #require(plist["CFBundleExecutable"] as? String)
+        let makefile = try String(contentsOf: Self.repo.appendingPathComponent("Makefile"), encoding: .utf8)
+        #expect(makefile.contains("BUNDLE_EXECUTABLE := \(executable)\n"))
+    }
 }
