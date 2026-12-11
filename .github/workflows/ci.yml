@@ -1,9 +1,10 @@
 name: CI
 
+# Run by hand only: Actions → CI → Run workflow, or `gh workflow run CI`.
+# The tests run locally before each commit, and a macOS runner is often not
+# free: a run that never started still marked main as failed.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
