@@ -109,7 +109,8 @@
 - [x] 2 回目の改名（TFT Screen Recorder → Rekko、2026-12-09）。引き継ぎ元を `com.ash1day.tftscreenrecorder` と `~/Movies/TFT Screen Recorder` にした。最初の名前（`com.ash1day.tftrecorder`）からの引き継ぎはやめた（公開前で、使っていたのは自分だけで、引き継ぎは済んでいる）。ログは `~/Library/Logs/Rekko/`、多重起動の lock は `~/Library/Application Support/Rekko/` に変わる
 - [x] `/Applications` の `TFT Screen Recorder.app` を `Rekko.app` に入れ替え、録画権限・通知・ログイン時の起動を付け直す。古いアプリは消す（ログイン項目が古いアプリを起動しないように）
   - 対応（2026-12-13）: 旧アプリはゴミ箱に移し、旧 bundle ID の録画権限の項目は `tccutil reset` で消した。初回の起動で設定 4 つ（自動録画・保存先・自動削除とその上限）が引き継がれたことをログで確かめた。ログイン時の起動は Setup からオンにした
-  - 要ユーザー: システム設定で Rekko の画面収録をオンにし、聞かれたらアプリを開き直す
+  - 画面収録は 2026-12-13 にオンにした（開き直した後のログにエラーがない）
+  - 要ユーザー: 通知を許可する（システム設定 → 通知 → Rekko）。2026-12-13 の起動では「Notifications are not allowed」で、録画の失敗を知らせられない
 
 ### 配布
 
@@ -156,7 +157,7 @@
 - [x] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
   - 確認: このリポジトリには `user.email` が設定してあり、2026-12-05 時点の全コミットが同じ 1 つのアドレス（個人の Gmail）で作られている
   - 決定（2026-12-06）: Gmail のまま公開する
-- [ ] 要ユーザー: リポジトリを public に切り替える（`gh repo edit ash1day/rekko --visibility public --accept-visibility-change-consequences`）。履歴の片づけ、改名、push は済んでいる
+- [x] リポジトリを public に切り替える（`gh repo edit ash1day/rekko --visibility public --accept-visibility-change-consequences`）。2026-12-13 に切り替えた。旧 URL の `ash1day/tft-recorder` は `ash1day/rekko` に転送される。書き換え前の履歴を持つ `ash1day/tft-recorder-old` は private のまま
 - [x] README の `tccutil reset Microphone` を消す（マイクは使っていない）
 
 ## 7. 公開前の Fable のレビュー（2026-12-05、2 回目）
