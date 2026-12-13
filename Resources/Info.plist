@@ -10,6 +10,8 @@
     <string>Rekko</string>
     <key>CFBundleDisplayName</key>
     <string>Rekko</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleLocalizations</key>

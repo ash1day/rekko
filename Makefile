@@ -52,7 +52,7 @@ app: release
 	cp "$$(swift build --configuration release $(ARCH_FLAGS) --show-bin-path)/$(EXECUTABLE)" "$(MACOS_DIR)/$(BUNDLE_EXECUTABLE)"
 	cp $(PLIST_SRC) "$(CONTENTS)/Info.plist"
 	mkdir -p "$(CONTENTS)/Resources"
-	cp -R Resources/en.lproj Resources/ja.lproj "$(CONTENTS)/Resources/"
+	cp -R Resources/en.lproj Resources/ja.lproj Resources/AppIcon.icns "$(CONTENTS)/Resources/"
 	codesign --force $(CODESIGN_FLAGS) --sign "$(SIGNING_IDENTITY)" "$(APP_BUNDLE)"
 	@echo "Built $(APP_BUNDLE)"
 

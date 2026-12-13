@@ -1,6 +1,8 @@
-# Rekko
+<p align="center"><img src="docs/images/icon.png" width="128" alt="Rekko's icon: a red record dot inside an arrow turning back counterclockwise"></p>
 
-A menu bar app for macOS that records your Teamfight Tactics matches by itself: it starts when you join a match and saves an `.mp4` when you leave it.
+<h1 align="center">Rekko</h1>
+
+<p align="center">A menu bar app for macOS that records your Teamfight Tactics matches by itself:<br>it starts when you join a match and saves an <code>.mp4</code> when you leave it.</p>
 
 > Rekko isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Teamfight Tactics, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
@@ -118,6 +120,8 @@ swift build       # debug build into .build/debug/ (no launch at login)
 ```sh
 make install SIGNING_IDENTITY="Apple Development: you@example.com (TEAMID)"
 ```
+
+`swift scripts/make-icon.swift` redraws the icon (`Resources/AppIcon.icns` and `docs/images/icon.png`).
 
 `scripts/release.sh` builds a release: signed with a Developer ID, notarized, stapled and zipped. The top of the script lists what it needs.
 
