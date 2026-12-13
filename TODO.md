@@ -107,7 +107,9 @@
 - [x] 既存の設定（UserDefaults の保存先・自動削除など）を新しい bundle ID に移す。録画権限は付け直しになる
   - 対応: 名前は `AppIdentity.swift`・`Resources/Info.plist`・`Makefile` の `APP_NAME` の 3 か所（テストでそろっていることを確かめる）。初回の起動で古い bundle ID の設定を引き継ぎ、既定の保存先 `~/Movies/TFTRecorder` があればそこを使い続ける。ログイン時の起動は新しいアプリで入れ直しになる
 - [x] 2 回目の改名（TFT Screen Recorder → Rekko、2026-12-09）。引き継ぎ元を `com.ash1day.tftscreenrecorder` と `~/Movies/TFT Screen Recorder` にした。最初の名前（`com.ash1day.tftrecorder`）からの引き継ぎはやめた（公開前で、使っていたのは自分だけで、引き継ぎは済んでいる）。ログは `~/Library/Logs/Rekko/`、多重起動の lock は `~/Library/Application Support/Rekko/` に変わる
-- [ ] 要ユーザー: `/Applications` の `TFT Screen Recorder.app` を `Rekko.app` に入れ替え、録画権限・通知・ログイン時の起動を付け直す。古いアプリは消す（ログイン項目が古いアプリを起動しないように）
+- [x] `/Applications` の `TFT Screen Recorder.app` を `Rekko.app` に入れ替え、録画権限・通知・ログイン時の起動を付け直す。古いアプリは消す（ログイン項目が古いアプリを起動しないように）
+  - 対応（2026-12-13）: 旧アプリはゴミ箱に移し、旧 bundle ID の録画権限の項目は `tccutil reset` で消した。初回の起動で設定 4 つ（自動録画・保存先・自動削除とその上限）が引き継がれたことをログで確かめた。ログイン時の起動は Setup からオンにした
+  - 要ユーザー: システム設定で Rekko の画面収録をオンにし、聞かれたらアプリを開き直す
 
 ### 配布
 
@@ -148,7 +150,7 @@
   - 対応: 利用者向け（できること・できないこと、必要なもの、初回起動、使い方、設定、プライバシー、トラブルシューティング）と開発者向け（ビルド、偽のログでの確認、CLI、仕組み）に分けた。非公開の tft-analyzer へのリンクは外した（公開すると 404 になるため）
 - [x] README にスクリーンショット（メニュー・セットアップ・設定）を載せる
   - 対応: 英語の UI をウィンドウだけ撮って `docs/images/` に置いた（ゲームの画面は映していない）。「保存」タブはホームのパスが映るので載せていない。名前を変えたら撮り直す
-- [ ] スクリーンショットを Rekko の名前で撮り直す。`setup.png`（Set Up …）と `menu.png`（About …）に旧名が写っている。Rekko.app を入れて録画権限を付けてから撮る
+- [x] スクリーンショットを Rekko の名前で撮り直す。`setup.png`（Set Up …）と `menu.png`（About …）に旧名が写っていた。debug ビルドを `-AppleLanguages '(en)' -setupShown NO` で起動して撮った（Terminal の録画権限で動くので、入れたアプリの権限は要らない）。`settings-recording.png` には名前が写っていないのでそのまま
 - [x] テスト用の動画（`Tests/TFTRecorderTests/Fixtures/stage1.mp4`）に、他のプレイヤーの名前が映っている。テストの中で合成した映像を作るようにして、動画ファイルは消した
   - 対応: 2026-12-06 に `git filter-repo` で全履歴からも消した。最初のコミットのメッセージにあった `Claude-Session:` の行も消した。書き換えたのは手元の履歴だけで、元の private リポジトリは `ash1day/tft-recorder-old` に改名して残し、新しく作った `ash1day/tft-recorder`（private）に push した。2026-12-09 に `ash1day/rekko` に改名した
 - [x] コミット履歴の author メールを確認する。グローバルの `user.email` が個人用でないアドレスになっていて、直近のコミットはそのアドレスで作られている。公開前に履歴を書き換えるか、このリポジトリの `user.email` を設定する
