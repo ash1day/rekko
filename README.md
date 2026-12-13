@@ -21,7 +21,15 @@ It does **not** touch the game. It doesn't read or write the game's memory, inje
 
 ## Install
 
-Download the latest release from the [Releases](../../releases) page, unzip it, and move **Rekko.app** to your Applications folder. Or [build it yourself](#build-from-source).
+There is no download yet; build it from source. The Command Line Tools are enough (`xcode-select --install`):
+
+```sh
+git clone https://github.com/ash1day/rekko.git
+cd rekko
+make install      # builds Rekko.app and copies it to /Applications
+```
+
+See [Build from source](#build-from-source) for keeping the screen recording permission across builds.
 
 ## First launch
 
